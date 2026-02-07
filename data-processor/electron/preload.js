@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     upload: (filePath) => ipcRenderer.invoke("file:upload", filePath),
     parse: (filePath, options) =>
       ipcRenderer.invoke("file:parse", filePath, options),
+    parseByPath: (filePath, options) =>
+      ipcRenderer.invoke("file:parseByPath", filePath, options),
     validate: (filePath) => ipcRenderer.invoke("file:validate", filePath),
     export: (data, options) => ipcRenderer.invoke("file:export", data, options),
     selectPath: (options) => ipcRenderer.invoke("file:selectPath", options),
@@ -36,14 +38,32 @@ contextBridge.exposeInMainWorld("electronAPI", {
     getLocale: () => ipcRenderer.invoke("app:getLocale"),
     setLocale: (locale) => ipcRenderer.invoke("app:setLocale", locale),
     checkUpdate: () => ipcRenderer.invoke("app:checkUpdate"),
+    setUpdateInfo: (info) => ipcRenderer.invoke("app:setUpdateInfo", info),
     getAppInfo: () => ipcRenderer.invoke("app:getAppInfo"),
     log: (level, message, data) =>
       ipcRenderer.invoke("log:write", level, message, data),
   },
 
+  // 断点续处理
+  checkpoint: {
+    save: (state) => ipcRenderer.invoke("checkpoint:save", state),
+    list: () => ipcRenderer.invoke("checkpoint:list"),
+    restore: (checkpointId) =>
+      ipcRenderer.invoke("checkpoint:restore", checkpointId),
+    delete: (checkpointId) =>
+      ipcRenderer.invoke("checkpoint:delete", checkpointId),
+  },
+
   // 进度监听
-  onProgress: (callback) => {
-    ipcRenderer.on("progress:update", (event, data) => callback(data));
-    return () => ipcRenderer.removeAllListeners("progress:update");
+  onParseProgress: (callback) => {
+    const handler = (event, data) => callback(data.percent);
+    ipcRenderer.on("file:parseProgress", handler);
+    return () => ipcRenderer.removeListener("file:parseProgress", handler);
+  },
+
+  onMatchProgress: (callback) => {
+    const handler = (event, data) => callback(data.percent);
+    ipcRenderer.on("data:matchProgress", handler);
+    return () => ipcRenderer.removeListener("data:matchProgress", handler);
   },
 });

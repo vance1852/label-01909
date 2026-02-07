@@ -1,7 +1,13 @@
 const fs = require("fs-extra");
 const path = require("path");
 
-function setupSystemHandlers(ipcMain, app, logService) {
+function setupSystemHandlers(
+  ipcMain,
+  app,
+  logService,
+  updateService,
+  transactionService,
+) {
   const settingsPath = path.join(app.getPath("userData"), "settings.json");
 
   // 获取设置
@@ -40,15 +46,31 @@ function setupSystemHandlers(ipcMain, app, logService) {
     return { success: true };
   });
 
-  // 检查更新（仅获取更新信息，不自动下载）
+  // 检查更新（使用真实的更新检查服务）
   ipcMain.handle("app:checkUpdate", async () => {
-    // 离线应用，仅返回当前版本信息
-    // 实际项目中可以通过配置文件或本地服务器检查更新
-    return {
-      currentVersion: app.getVersion(),
-      hasUpdate: false,
-      updateInfo: null,
-    };
+    try {
+      const result = await updateService.checkForUpdate();
+      logService.info("Update check completed", result);
+      return result;
+    } catch (error) {
+      logService.error("Update check failed", error);
+      return {
+        currentVersion: app.getVersion(),
+        hasUpdate: false,
+        updateInfo: null,
+        error: error.message,
+      };
+    }
+  });
+
+  // 手动设置更新信息（用于离线环境管理员配置）
+  ipcMain.handle("app:setUpdateInfo", async (event, info) => {
+    try {
+      return await updateService.setUpdateInfo(info);
+    } catch (error) {
+      logService.error("Set update info failed", error);
+      return { success: false, error: error.message };
+    }
   });
 
   // 获取应用信息
@@ -83,6 +105,52 @@ function setupSystemHandlers(ipcMain, app, logService) {
         await logService.info(message, data);
     }
     return { success: true };
+  });
+
+  // ==================== 断点续处理功能 ====================
+
+  // 保存断点
+  ipcMain.handle("checkpoint:save", async (event, state) => {
+    try {
+      const checkpointId = await transactionService.saveCheckpoint(state);
+      return { success: true, checkpointId };
+    } catch (error) {
+      logService.error("Save checkpoint failed", error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  // 获取可恢复的断点列表
+  ipcMain.handle("checkpoint:list", async () => {
+    try {
+      const checkpoints = await transactionService.getAvailableCheckpoints();
+      return { success: true, checkpoints };
+    } catch (error) {
+      logService.error("List checkpoints failed", error);
+      return { success: false, checkpoints: [], error: error.message };
+    }
+  });
+
+  // 恢复断点
+  ipcMain.handle("checkpoint:restore", async (event, checkpointId) => {
+    try {
+      const state = await transactionService.restoreCheckpoint(checkpointId);
+      return { success: true, state };
+    } catch (error) {
+      logService.error("Restore checkpoint failed", error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  // 删除断点
+  ipcMain.handle("checkpoint:delete", async (event, checkpointId) => {
+    try {
+      await transactionService.deleteCheckpoint(checkpointId);
+      return { success: true };
+    } catch (error) {
+      logService.error("Delete checkpoint failed", error);
+      return { success: false, error: error.message };
+    }
   });
 }
 

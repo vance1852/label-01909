@@ -6,10 +6,14 @@ const { setupDataHandlers } = require("./ipc/dataHandler");
 const { setupSystemHandlers } = require("./ipc/systemHandler");
 const { LogService } = require("./services/logService");
 const { BackupService } = require("./services/backupService");
+const { TransactionService } = require("./services/transactionService");
+const { UpdateService } = require("./services/updateService");
 
 let mainWindow;
 let logService;
 let backupService;
+let transactionService;
+let updateService;
 
 const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
 
@@ -52,6 +56,12 @@ async function initServices() {
   backupService = new BackupService(path.join(appDataPath, "backups"));
   await backupService.init();
 
+  // 初始化事务服务
+  transactionService = new TransactionService(logService);
+
+  // 初始化更新服务
+  updateService = new UpdateService(app, logService);
+
   // 清理过期日志和备份
   await logService.cleanOldLogs(30);
   await backupService.cleanOldBackups(7);
@@ -61,9 +71,15 @@ app.whenReady().then(async () => {
   await initServices();
 
   // 设置 IPC 处理器
-  setupFileHandlers(ipcMain, logService, backupService);
-  setupDataHandlers(ipcMain, logService);
-  setupSystemHandlers(ipcMain, app, logService);
+  setupFileHandlers(ipcMain, logService, backupService, transactionService);
+  setupDataHandlers(ipcMain, logService, transactionService);
+  setupSystemHandlers(
+    ipcMain,
+    app,
+    logService,
+    updateService,
+    transactionService,
+  );
 
   createWindow();
 

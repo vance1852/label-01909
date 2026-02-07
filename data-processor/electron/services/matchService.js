@@ -1,4 +1,5 @@
-const _ = require("lodash");
+const { Worker } = require("worker_threads");
+const path = require("path");
 
 class MatchService {
   /**
@@ -71,17 +72,63 @@ class MatchService {
   }
 
   /**
-   * 执行数据匹配
+   * 使用 Worker 线程执行数据匹配（异步，不阻塞主进程）
+   * 包含30分钟超时控制
+   */
+  static matchDataAsync(params, onProgress = null) {
+    return new Promise((resolve, reject) => {
+      const workerPath = path.join(__dirname, "../workers/matchWorker.js");
+
+      const worker = new Worker(workerPath, {
+        workerData: params,
+      });
+
+      // 30分钟超时控制 (1800000ms)
+      const TIMEOUT_MS = 30 * 60 * 1000;
+      const timeoutId = setTimeout(() => {
+        worker.terminate();
+        reject(
+          new Error(
+            `Processing timeout: exceeded ${TIMEOUT_MS / 60000} minutes limit`,
+          ),
+        );
+      }, TIMEOUT_MS);
+
+      worker.on("message", (message) => {
+        if (message.type === "progress" && onProgress) {
+          onProgress(message.percent);
+        } else if (message.type === "result") {
+          clearTimeout(timeoutId);
+          resolve(message.data);
+        }
+      });
+
+      worker.on("error", (err) => {
+        clearTimeout(timeoutId);
+        reject(err);
+      });
+
+      worker.on("exit", (code) => {
+        clearTimeout(timeoutId);
+        if (code !== 0) {
+          reject(new Error(`Worker stopped with exit code ${code}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * 同步执行数据匹配（用于小数据量或测试）
    */
   static matchData(params) {
     const {
-      sourceData, // 文件A的数据
-      targetData, // 文件B的数据
-      sourceKeyColumn, // 文件A的主键列
-      targetKeyColumn, // 文件B的主键列
-      columnsToMatch, // 需要从A匹配到B的列
-      matchMode = "exact", // 匹配模式：exact 或 fuzzy
-      fuzzyThreshold = 0.8, // 模糊匹配阈值
+      sourceData,
+      targetData,
+      sourceKeyColumn,
+      targetKeyColumn,
+      columnsToMatch,
+      matchMode = "exact",
+      fuzzyThreshold = 0.8,
     } = params;
 
     const result = [];
@@ -112,13 +159,11 @@ class MatchService {
 
       if (targetKey) {
         if (matchMode === "exact") {
-          // 精确匹配
           matchedSourceRow = sourceIndex.get(targetKey.toLowerCase());
           if (matchedSourceRow) {
             matchType = "exact";
           }
         } else {
-          // 模糊匹配
           let bestMatch = null;
           let bestSimilarity = 0;
 
@@ -137,11 +182,9 @@ class MatchService {
         }
       }
 
-      // 标记补充的数据
       const supplementedColumns = [];
       const nullColumns = [];
 
-      // 补充数据
       for (const col of columnsToMatch) {
         if (
           matchedSourceRow &&
@@ -158,7 +201,6 @@ class MatchService {
         }
       }
 
-      // 添加元数据
       targetRow.__matchInfo = {
         matched: !!matchedSourceRow,
         matchType,
@@ -176,7 +218,6 @@ class MatchService {
       result.push(targetRow);
     }
 
-    // 计算匹配率
     stats.matchRate =
       stats.totalRows > 0
         ? Math.round((stats.matchedRows / stats.totalRows) * 100)
@@ -211,7 +252,6 @@ class MatchService {
 
     let filteredData = [...data];
 
-    // 应用筛选
     for (const [column, value] of Object.entries(filters)) {
       if (value !== undefined && value !== null && value !== "") {
         filteredData = filteredData.filter((row) => {
@@ -221,12 +261,11 @@ class MatchService {
       }
     }
 
-    // 应用排序
     if (sortColumn) {
+      const _ = require("lodash");
       filteredData = _.orderBy(filteredData, [sortColumn], [sortOrder]);
     }
 
-    // 分页
     const total = filteredData.length;
     const totalPages = Math.ceil(total / pageSize);
     const start = (page - 1) * pageSize;

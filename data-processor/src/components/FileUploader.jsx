@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { Progress, Button, Spin, App } from "antd";
+import { useState, useEffect, useRef } from "react";
+import { Progress, Button, Spin, App, Tooltip } from "antd";
 import {
   InboxOutlined,
   FileExcelOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
   DeleteOutlined,
+  QuestionCircleOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import useAppStore from "../stores/useAppStore";
@@ -19,11 +20,30 @@ function FileUploader() {
   const [progressB, setProgressB] = useState(0);
   const [errorA, setErrorA] = useState(null);
   const [errorB, setErrorB] = useState(null);
+  const [dragOverA, setDragOverA] = useState(false);
+  const [dragOverB, setDragOverB] = useState(false);
+
+  const currentTypeRef = useRef(null);
 
   const { fileA, fileB, setFileA, setFileB, setFileAData, setFileBData } =
     useAppStore();
 
-  const handleSelectFile = async (type) => {
+  // 监听解析进度
+  useEffect(() => {
+    if (!window.electronAPI) return;
+
+    const unsubscribe = window.electronAPI.onParseProgress((percent) => {
+      if (currentTypeRef.current === "A") {
+        setProgressA(percent);
+      } else if (currentTypeRef.current === "B") {
+        setProgressB(percent);
+      }
+    });
+
+    return () => unsubscribe?.();
+  }, []);
+
+  const processFile = async (type, filePath) => {
     if (!window.electronAPI) {
       message.error("Electron API not available");
       return;
@@ -39,18 +59,10 @@ function FileUploader() {
       setLoading(true);
       setError(null);
       setProgress(0);
+      currentTypeRef.current = type;
 
-      const result = await window.electronAPI.file.selectFile();
-      if (result.canceled) {
-        setLoading(false);
-        return;
-      }
-
-      setProgress(10);
-
-      const validation = await window.electronAPI.file.validate(
-        result.filePath,
-      );
+      // 验证文件
+      const validation = await window.electronAPI.file.validate(filePath);
       if (!validation.valid) {
         const error = validation.errors[0];
         setError(
@@ -60,23 +72,22 @@ function FileUploader() {
         return;
       }
 
-      setProgress(30);
-
-      const fileInfo = await window.electronAPI.file.getFileInfo(
-        result.filePath,
-      );
+      // 获取文件信息
+      const fileInfo = await window.electronAPI.file.getFileInfo(filePath);
       setFile(fileInfo);
 
-      setProgress(50);
+      // 解析文件（进度通过 IPC 事件实时更新）
+      // 对于文件B，需要保存原始文件路径用于导出时保持格式
+      const parseResult = await window.electronAPI.file.parse(filePath, {
+        preserveWorkbook: type === "B",
+      });
 
-      const parseResult = await window.electronAPI.file.parse(result.filePath);
-
-      for (let i = 50; i <= 100; i += 10) {
-        setProgress(i);
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      if (type === "B") {
+        // 文件B需要保存原始路径，用于导出时读取原始workbook
+        setFileBData(parseResult.data, parseResult.columns, filePath);
+      } else {
+        setFileData(parseResult.data, parseResult.columns);
       }
-
-      setFileData(parseResult.data, parseResult.columns);
       setProgress(100);
 
       message.success(t("upload.status.success"));
@@ -86,7 +97,62 @@ function FileUploader() {
       message.error(t("upload.status.error"));
     } finally {
       setLoading(false);
+      currentTypeRef.current = null;
     }
+  };
+
+  const handleSelectFile = async (type) => {
+    if (!window.electronAPI) {
+      message.error("Electron API not available");
+      return;
+    }
+
+    try {
+      const result = await window.electronAPI.file.selectFile();
+      if (result.canceled) return;
+
+      await processFile(type, result.filePath);
+    } catch (error) {
+      console.error("File selection error:", error);
+      message.error(error.message);
+    }
+  };
+
+  // 处理拖拽上传
+  const handleDrop = async (e, type) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (type === "A") setDragOverA(false);
+    else setDragOverB(false);
+
+    const files = e.dataTransfer.files;
+    if (files.length === 0) return;
+
+    // 获取文件路径（Electron 环境下可以获取）
+    const file = files[0];
+    const filePath = file.path;
+
+    if (!filePath) {
+      message.error("Cannot get file path");
+      return;
+    }
+
+    await processFile(type, filePath);
+  };
+
+  const handleDragOver = (e, type) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (type === "A") setDragOverA(true);
+    else setDragOverB(true);
+  };
+
+  const handleDragLeave = (e, type) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (type === "A") setDragOverA(false);
+    else setDragOverB(false);
   };
 
   const handleRemoveFile = (type) => {
@@ -112,16 +178,24 @@ function FileUploader() {
   const renderUploadCard = (type, file, loading, progress, error) => {
     const isA = type === "A";
     const hasFile = !!file;
+    const isDragOver = isA ? dragOverA : dragOverB;
 
     return (
       <div
-        className={`upload-card ${hasFile ? "has-file" : ""} ${error ? "error" : ""}`}
+        className={`upload-card ${hasFile ? "has-file" : ""} ${error ? "error" : ""} ${isDragOver ? "drag-over" : ""}`}
       >
         <div className="upload-header">
           <FileExcelOutlined className="upload-icon" />
           <div>
             <div className="upload-title">
               {isA ? t("upload.fileA") : t("upload.fileB")}
+              <Tooltip
+                title={isA ? t("help.step1Content") : t("upload.fileBDesc")}
+              >
+                <QuestionCircleOutlined
+                  style={{ marginLeft: 8, color: "#1890ff", cursor: "help" }}
+                />
+              </Tooltip>
             </div>
             <div className="upload-desc">
               {isA ? t("upload.fileADesc") : t("upload.fileBDesc")}
@@ -139,6 +213,7 @@ function FileUploader() {
               percent={progress}
               size="small"
               style={{ width: 200, margin: "16px auto 0" }}
+              format={(p) => `${p}%`}
             />
           </div>
         ) : hasFile ? (
@@ -165,13 +240,11 @@ function FileUploader() {
           </div>
         ) : (
           <div
-            className="upload-area"
+            className={`upload-area ${isDragOver ? "drag-active" : ""}`}
             onClick={() => handleSelectFile(type)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              message.info(t("upload.dragText"));
-            }}
+            onDragOver={(e) => handleDragOver(e, type)}
+            onDragLeave={(e) => handleDragLeave(e, type)}
+            onDrop={(e) => handleDrop(e, type)}
           >
             <InboxOutlined className="upload-icon-large" />
             <div className="upload-text">{t("upload.dragText")}</div>

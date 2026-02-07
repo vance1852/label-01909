@@ -9,8 +9,13 @@ import {
   Button,
   Tag,
   Empty,
+  Tooltip,
 } from "antd";
-import { SearchOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import {
+  SearchOutlined,
+  InfoCircleOutlined,
+  QuestionCircleOutlined,
+} from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import useAppStore from "../stores/useAppStore";
 
@@ -91,7 +96,14 @@ function ColumnSelector() {
       {/* 主键列选择 */}
       <div className="select-panel">
         <div className="key-select-card">
-          <div className="card-title">{t("select.sourceKey")}</div>
+          <div className="card-title">
+            {t("select.sourceKey")}
+            <Tooltip title={t("help.step2Content")}>
+              <QuestionCircleOutlined
+                style={{ marginLeft: 8, color: "#1890ff", cursor: "help" }}
+              />
+            </Tooltip>
+          </div>
           <div className="card-desc">{t("select.keyColumnDesc")}</div>
           <Select
             placeholder={t("select.keyColumn")}
@@ -107,7 +119,14 @@ function ColumnSelector() {
         </div>
 
         <div className="key-select-card">
-          <div className="card-title">{t("select.targetKey")}</div>
+          <div className="card-title">
+            {t("select.targetKey")}
+            <Tooltip title={t("select.keyColumnDesc")}>
+              <QuestionCircleOutlined
+                style={{ marginLeft: 8, color: "#1890ff", cursor: "help" }}
+              />
+            </Tooltip>
+          </div>
           <div className="card-desc">{t("select.keyColumnDesc")}</div>
           <Select
             placeholder={t("select.keyColumn")}
@@ -125,7 +144,14 @@ function ColumnSelector() {
 
       {/* 匹配模式 */}
       <div className="match-mode-section">
-        <div className="section-title">{t("select.matchMode")}</div>
+        <div className="section-title">
+          {t("select.matchMode")}
+          <Tooltip title={t("help.faq1A")}>
+            <QuestionCircleOutlined
+              style={{ marginLeft: 8, color: "#1890ff", cursor: "help" }}
+            />
+          </Tooltip>
+        </div>
         <Radio.Group
           value={matchMode}
           onChange={(e) => setMatchMode(e.target.value)}
@@ -153,7 +179,14 @@ function ColumnSelector() {
 
       {/* 需要补充的列选择 */}
       <div className="columns-select-card">
-        <div className="card-title">{t("select.columnsToMatch")}</div>
+        <div className="card-title">
+          {t("select.columnsToMatch")}
+          <Tooltip title={t("select.columnsToMatchDesc")}>
+            <QuestionCircleOutlined
+              style={{ marginLeft: 8, color: "#1890ff", cursor: "help" }}
+            />
+          </Tooltip>
+        </div>
         <div className="card-desc">{t("select.columnsToMatchDesc")}</div>
 
         <div

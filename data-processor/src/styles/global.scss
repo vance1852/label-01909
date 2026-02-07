@@ -131,6 +131,12 @@ $shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.15);
       box-shadow: $shadow-hover;
     }
 
+    &.drag-over {
+      border-color: $primary-color;
+      background-color: #e6f7ff;
+      box-shadow: $shadow-hover;
+    }
+
     &.has-file {
       border-color: $success-color;
       border-style: solid;

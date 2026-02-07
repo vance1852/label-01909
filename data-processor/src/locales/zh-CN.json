@@ -46,7 +46,7 @@
     "searchColumn": "搜索列名",
     "selectAll": "全选",
     "deselectAll": "取消全选",
-    "selectedCount": "已选择 {count} 列",
+    "selectedCount": "已选择 {{count}} 列",
     "similarColumns": "相似列名提示",
     "similarColumnsDesc": "检测到以下列名相似但不完全匹配，请确认是否需要调整"
   },
@@ -64,7 +64,9 @@
     "unmatched": "未匹配数据（橙色）",
     "original": "原始数据",
     "pageSize": "每页条数",
-    "lowMatchRateWarning": "匹配率低于80%，请检查主键列选择是否正确"
+    "lowMatchRateWarning": "匹配率低于80%，请检查主键列选择是否正确",
+    "total": "共 {{total}} 条",
+    "itemsPerPage": "条/页"
   },
   "export": {
     "title": "导出结果",
@@ -117,5 +119,17 @@
     "language": "语言",
     "chinese": "中文",
     "english": "English"
+  },
+  "checkpoint": {
+    "save": "保存断点",
+    "history": "历史断点",
+    "restore": "恢复",
+    "ignore": "忽略",
+    "saved": "断点已保存",
+    "restored": "已恢复到上次状态",
+    "empty": "暂无可恢复的断点",
+    "foundTitle": "发现未完成的任务",
+    "foundContent": "检测到有未完成的数据处理任务，是否恢复继续？",
+    "createdAt": "保存时间"
   }
 }

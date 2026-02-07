@@ -46,7 +46,7 @@
     "searchColumn": "Search column name",
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
-    "selectedCount": "{count} columns selected",
+    "selectedCount": "{{count}} columns selected",
     "similarColumns": "Similar Column Names",
     "similarColumnsDesc": "The following column names are similar but not identical. Please confirm if adjustment is needed."
   },
@@ -64,7 +64,9 @@
     "unmatched": "Unmatched Data (Orange)",
     "original": "Original Data",
     "pageSize": "Page Size",
-    "lowMatchRateWarning": "Match rate is below 80%. Please check if the key columns are correctly selected."
+    "lowMatchRateWarning": "Match rate is below 80%. Please check if the key columns are correctly selected.",
+    "total": "Total {{total}} rows",
+    "itemsPerPage": "/ page"
   },
   "export": {
     "title": "Export Results",
@@ -117,5 +119,17 @@
     "language": "Language",
     "chinese": "中文",
     "english": "English"
+  },
+  "checkpoint": {
+    "save": "Save Checkpoint",
+    "history": "Checkpoint History",
+    "restore": "Restore",
+    "ignore": "Ignore",
+    "saved": "Checkpoint saved",
+    "restored": "Restored to previous state",
+    "empty": "No checkpoints available",
+    "foundTitle": "Unfinished Task Found",
+    "foundContent": "An unfinished data processing task was detected. Would you like to resume?",
+    "createdAt": "Saved at"
   }
 }

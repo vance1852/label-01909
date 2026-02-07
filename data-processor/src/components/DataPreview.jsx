@@ -23,6 +23,7 @@ function DataPreview() {
     fileAData,
     fileBData,
     fileBColumns,
+    fileBOriginalPath,
     sourceKeyColumn,
     targetKeyColumn,
     columnsToMatch,
@@ -162,8 +163,21 @@ function DataPreview() {
 
     setExporting(true);
     try {
+      // 生成建议的文件名（带时间戳）格式：YYYYMMDD_HHMMSS
+      const now = new Date();
+      const timestamp =
+        now.getFullYear().toString() +
+        String(now.getMonth() + 1).padStart(2, "0") +
+        String(now.getDate()).padStart(2, "0") +
+        "_" +
+        String(now.getHours()).padStart(2, "0") +
+        String(now.getMinutes()).padStart(2, "0") +
+        String(now.getSeconds()).padStart(2, "0");
+      const baseName = fileB.name.replace(/\.[^.]+$/, "");
+      const suggestedName = `${baseName}_supplemented_${timestamp}.${exportFormat}`;
+
       const pathResult = await window.electronAPI.file.selectPath({
-        defaultPath: fileB.name,
+        defaultPath: suggestedName,
         filters: [
           { name: "Excel Files", extensions: ["xlsx"] },
           { name: "CSV Files", extensions: ["csv"] },
@@ -193,6 +207,7 @@ function DataPreview() {
         filePath: pathResult.filePath,
         columns: allColumns,
         delimiter: csvDelimiter,
+        originalFilePath: fileBOriginalPath, // 传递原始文件路径用于保持格式
       });
 
       if (result.success) {
@@ -295,7 +310,8 @@ function DataPreview() {
           ...pagination,
           showSizeChanger: true,
           pageSizeOptions: ["10", "20", "50", "100"],
-          showTotal: (total) => `Total ${total} rows`,
+          showTotal: (total) => t("preview.total", { total }),
+          locale: { items_per_page: t("preview.itemsPerPage") },
         }}
         onChange={handleTableChange}
         scroll={{ x: "max-content", y: 400 }}

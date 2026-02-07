@@ -12,6 +12,9 @@ const useAppStore = create((set, get) => ({
   fileAColumns: [],
   fileBColumns: [],
 
+  // 原始文件B路径（用于导出时保持Excel格式）
+  fileBOriginalPath: null,
+
   // 选择配置
   sourceKeyColumn: null,
   targetKeyColumn: null,
@@ -47,10 +50,11 @@ const useAppStore = create((set, get) => ({
       fileAColumns: columns,
     }),
 
-  setFileBData: (data, columns) =>
+  setFileBData: (data, columns, originalPath = null) =>
     set({
       fileBData: data,
       fileBColumns: columns,
+      fileBOriginalPath: originalPath,
     }),
 
   setSourceKeyColumn: (column) => set({ sourceKeyColumn: column }),
@@ -94,6 +98,7 @@ const useAppStore = create((set, get) => ({
       fileBData: null,
       fileAColumns: [],
       fileBColumns: [],
+      fileBOriginalPath: null,
       sourceKeyColumn: null,
       targetKeyColumn: null,
       columnsToMatch: [],
@@ -123,6 +128,39 @@ const useAppStore = create((set, get) => ({
       default:
         return true;
     }
+  },
+
+  // 获取当前状态用于保存断点
+  getCheckpointState: () => {
+    const state = get();
+    return {
+      fileAPath: state.fileA?.path,
+      fileBPath: state.fileB?.path,
+      fileAName: state.fileA?.name,
+      fileBName: state.fileB?.name,
+      sourceKeyColumn: state.sourceKeyColumn,
+      targetKeyColumn: state.targetKeyColumn,
+      columnsToMatch: state.columnsToMatch,
+      matchMode: state.matchMode,
+      fuzzyThreshold: state.fuzzyThreshold,
+      currentStep: state.currentStep,
+      matchResult: state.matchResult,
+      matchStats: state.matchStats,
+    };
+  },
+
+  // 从断点恢复状态
+  restoreFromCheckpoint: (checkpointState) => {
+    set({
+      sourceKeyColumn: checkpointState.sourceKeyColumn,
+      targetKeyColumn: checkpointState.targetKeyColumn,
+      columnsToMatch: checkpointState.columnsToMatch || [],
+      matchMode: checkpointState.matchMode || "exact",
+      fuzzyThreshold: checkpointState.fuzzyThreshold || 0.8,
+      currentStep: checkpointState.currentStep || 0,
+      matchResult: checkpointState.matchResult,
+      matchStats: checkpointState.matchStats,
+    });
   },
 }));
 
