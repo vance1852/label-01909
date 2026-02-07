@@ -1,0 +1,526 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  background-color: #f0f2f5;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+// 变量定义
+$primary-color: #1890ff;
+$success-color: #52c41a;
+$warning-color: #faad14;
+$error-color: #ff4d4f;
+$bg-color: #f0f2f5;
+$card-bg: #ffffff;
+$border-color: #d9d9d9;
+$text-color: #333333;
+$text-secondary: #666666;
+$text-hint: #999999;
+
+// 间距
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+
+// 圆角
+$border-radius-sm: 4px;
+$border-radius-md: 8px;
+
+// 阴影
+$shadow-card: 0 2px 8px rgba(0, 0, 0, 0.09);
+$shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+// 应用容器
+.app-container {
+  min-height: 100vh;
+  background-color: $bg-color;
+  padding: $spacing-lg;
+}
+
+// 头部
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-lg;
+  padding: $spacing-md $spacing-lg;
+  background: $card-bg;
+  border-radius: $border-radius-md;
+  box-shadow: $shadow-card;
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+
+    .app-logo {
+      font-size: 28px;
+      color: $primary-color;
+    }
+
+    .app-title {
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+        color: $text-color;
+        margin: 0;
+      }
+
+      p {
+        font-size: 12px;
+        color: $text-hint;
+        margin: 0;
+      }
+    }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
+  }
+}
+
+// 主内容区
+.app-content {
+  background: $card-bg;
+  border-radius: $border-radius-md;
+  box-shadow: $shadow-card;
+  padding: $spacing-lg;
+}
+
+// 步骤条
+.steps-container {
+  margin-bottom: $spacing-lg;
+  padding-bottom: $spacing-lg;
+  border-bottom: 1px solid $border-color;
+}
+
+// 步骤内容
+.step-content {
+  min-height: 400px;
+}
+
+// 文件上传区域
+.upload-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $spacing-lg;
+
+  .upload-card {
+    border: 2px dashed $border-color;
+    border-radius: $border-radius-md;
+    padding: $spacing-lg;
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: $primary-color;
+      box-shadow: $shadow-hover;
+    }
+
+    &.has-file {
+      border-color: $success-color;
+      border-style: solid;
+    }
+
+    &.error {
+      border-color: $error-color;
+    }
+
+    .upload-header {
+      display: flex;
+      align-items: center;
+      gap: $spacing-sm;
+      margin-bottom: $spacing-md;
+
+      .upload-icon {
+        font-size: 24px;
+        color: $primary-color;
+      }
+
+      .upload-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: $text-color;
+      }
+
+      .upload-desc {
+        font-size: 12px;
+        color: $text-hint;
+      }
+    }
+
+    .upload-area {
+      text-align: center;
+      padding: $spacing-xl;
+      background: #fafafa;
+      border-radius: $border-radius-sm;
+      cursor: pointer;
+
+      .upload-icon-large {
+        font-size: 48px;
+        color: $primary-color;
+        margin-bottom: $spacing-md;
+      }
+
+      .upload-text {
+        color: $text-secondary;
+        margin-bottom: $spacing-sm;
+      }
+
+      .upload-hint {
+        font-size: 12px;
+        color: $text-hint;
+      }
+    }
+
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: $spacing-md;
+      padding: $spacing-md;
+      background: #f6ffed;
+      border-radius: $border-radius-sm;
+
+      .file-icon {
+        font-size: 32px;
+        color: $success-color;
+      }
+
+      .file-details {
+        flex: 1;
+
+        .file-name {
+          font-weight: 500;
+          color: $text-color;
+        }
+
+        .file-meta {
+          font-size: 12px;
+          color: $text-hint;
+        }
+      }
+
+      .file-status {
+        .status-success {
+          color: $success-color;
+        }
+
+        .status-error {
+          color: $error-color;
+        }
+      }
+    }
+  }
+}
+
+// 列选择区域
+.column-select-section {
+  .select-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $spacing-lg;
+    margin-bottom: $spacing-lg;
+  }
+
+  .key-select-card,
+  .columns-select-card {
+    background: #fafafa;
+    border-radius: $border-radius-md;
+    padding: $spacing-lg;
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: $text-color;
+      margin-bottom: $spacing-sm;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: $text-hint;
+      margin-bottom: $spacing-md;
+    }
+  }
+
+  .column-list {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid $border-color;
+    border-radius: $border-radius-sm;
+    background: $card-bg;
+
+    .column-item {
+      padding: $spacing-sm $spacing-md;
+      border-bottom: 1px solid #f0f0f0;
+      cursor: pointer;
+      transition: background 0.2s;
+
+      &:hover {
+        background: #e6f7ff;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+  }
+
+  .match-mode-section {
+    background: #fafafa;
+    border-radius: $border-radius-md;
+    padding: $spacing-lg;
+    margin-bottom: $spacing-lg;
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: $text-color;
+      margin-bottom: $spacing-md;
+    }
+  }
+
+  .similar-columns-alert {
+    margin-top: $spacing-lg;
+  }
+}
+
+// 预览区域
+.preview-section {
+  .stats-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: $spacing-md;
+    margin-bottom: $spacing-lg;
+
+    .stat-card {
+      background: #fafafa;
+      border-radius: $border-radius-md;
+      padding: $spacing-md;
+      text-align: center;
+
+      .stat-value {
+        font-size: 24px;
+        font-weight: 600;
+        color: $primary-color;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: $text-hint;
+        margin-top: $spacing-xs;
+      }
+
+      &.success .stat-value {
+        color: $success-color;
+      }
+
+      &.warning .stat-value {
+        color: $warning-color;
+      }
+
+      &.error .stat-value {
+        color: $error-color;
+      }
+    }
+  }
+
+  .legend-bar {
+    display: flex;
+    gap: $spacing-lg;
+    margin-bottom: $spacing-md;
+    padding: $spacing-sm $spacing-md;
+    background: #fafafa;
+    border-radius: $border-radius-sm;
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: $spacing-sm;
+      font-size: 12px;
+      color: $text-secondary;
+
+      .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 2px;
+
+        &.supplemented {
+          background: #d9f7be;
+          border: 1px solid $success-color;
+        }
+
+        &.unmatched {
+          background: #ffe7ba;
+          border: 1px solid $warning-color;
+        }
+
+        &.original {
+          background: $card-bg;
+          border: 1px solid $border-color;
+        }
+      }
+    }
+  }
+
+  .preview-table {
+    .cell-supplemented {
+      background-color: #d9f7be !important;
+    }
+
+    .cell-unmatched {
+      background-color: #ffe7ba !important;
+    }
+  }
+}
+
+// 导出区域
+.export-section {
+  .export-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: $spacing-lg;
+    margin-bottom: $spacing-lg;
+
+    .option-card {
+      background: #fafafa;
+      border-radius: $border-radius-md;
+      padding: $spacing-lg;
+
+      .option-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: $text-color;
+        margin-bottom: $spacing-md;
+      }
+    }
+  }
+
+  .export-actions {
+    display: flex;
+    justify-content: center;
+    gap: $spacing-md;
+    padding: $spacing-lg;
+    background: #fafafa;
+    border-radius: $border-radius-md;
+  }
+
+  .export-result {
+    margin-top: $spacing-lg;
+    padding: $spacing-lg;
+    background: #f6ffed;
+    border: 1px solid $success-color;
+    border-radius: $border-radius-md;
+
+    .result-icon {
+      font-size: 48px;
+      color: $success-color;
+      text-align: center;
+      margin-bottom: $spacing-md;
+    }
+
+    .result-text {
+      text-align: center;
+      color: $text-color;
+      margin-bottom: $spacing-md;
+    }
+
+    .result-path {
+      text-align: center;
+      font-size: 12px;
+      color: $text-hint;
+      word-break: break-all;
+    }
+
+    .result-actions {
+      display: flex;
+      justify-content: center;
+      gap: $spacing-md;
+      margin-top: $spacing-md;
+    }
+  }
+}
+
+// 底部操作栏
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: $spacing-lg;
+  padding-top: $spacing-lg;
+  border-top: 1px solid $border-color;
+}
+
+// 帮助弹窗
+.help-modal {
+  .help-section {
+    margin-bottom: $spacing-lg;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .help-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: $text-color;
+      margin-bottom: $spacing-sm;
+    }
+
+    .help-content {
+      color: $text-secondary;
+      line-height: 1.6;
+    }
+  }
+
+  .faq-list {
+    .faq-item {
+      margin-bottom: $spacing-md;
+      padding: $spacing-md;
+      background: #fafafa;
+      border-radius: $border-radius-sm;
+
+      .faq-question {
+        font-weight: 500;
+        color: $text-color;
+        margin-bottom: $spacing-xs;
+      }
+
+      .faq-answer {
+        font-size: 13px;
+        color: $text-secondary;
+      }
+    }
+  }
+}
+
+// 响应式
+@media (max-width: 1200px) {
+  .upload-section {
+    grid-template-columns: 1fr;
+  }
+
+  .column-select-section .select-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-section .stats-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .export-section .export-options {
+    grid-template-columns: 1fr;
+  }
+}

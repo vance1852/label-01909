@@ -1,0 +1,121 @@
+{
+  "app": {
+    "title": "Data Processor",
+    "subtitle": "Offline Data File Processing Desktop Application"
+  },
+  "steps": {
+    "upload": "Upload Files",
+    "select": "Select Features",
+    "preview": "Preview Results"
+  },
+  "upload": {
+    "title": "File Upload",
+    "fileA": "Source File (File A)",
+    "fileB": "Target File (File B)",
+    "fileADesc": "Extract data from this file",
+    "fileBDesc": "Supplement data to this file",
+    "dragText": "Click or drag file to this area to upload",
+    "supportedFormats": "Supported formats: CSV (.csv), Excel (.xlsx, .xls), TSV (.tsv)",
+    "maxSize": "File size limit: 100MB",
+    "status": {
+      "ready": "Ready",
+      "uploading": "Uploading",
+      "success": "Upload Complete",
+      "error": "Upload Failed"
+    },
+    "errors": {
+      "formatError": "Unsupported file format",
+      "fileTooLarge": "File size exceeds limit",
+      "permissionDenied": "Cannot read file: permission denied",
+      "fileNotFound": "File not found",
+      "parseError": "File parsing failed"
+    }
+  },
+  "select": {
+    "title": "Feature Selection",
+    "keyColumn": "Key Column",
+    "keyColumnDesc": "Select the key column for data matching",
+    "sourceKey": "File A Key Column",
+    "targetKey": "File B Key Column",
+    "columnsToMatch": "Columns to Supplement",
+    "columnsToMatchDesc": "Select columns to supplement from File A to File B",
+    "matchMode": "Match Mode",
+    "exactMatch": "Exact Match",
+    "fuzzyMatch": "Fuzzy Match",
+    "fuzzyThreshold": "Fuzzy Match Threshold",
+    "searchColumn": "Search column name",
+    "selectAll": "Select All",
+    "deselectAll": "Deselect All",
+    "selectedCount": "{count} columns selected",
+    "similarColumns": "Similar Column Names",
+    "similarColumnsDesc": "The following column names are similar but not identical. Please confirm if adjustment is needed."
+  },
+  "preview": {
+    "title": "Result Preview",
+    "stats": "Match Statistics",
+    "totalRows": "Total Rows",
+    "matchedRows": "Matched",
+    "unmatchedRows": "Unmatched",
+    "matchRate": "Match Rate",
+    "supplementedCells": "Supplemented Cells",
+    "nullCells": "Null Cells",
+    "legend": "Legend",
+    "supplemented": "Supplemented Data (Green)",
+    "unmatched": "Unmatched Data (Orange)",
+    "original": "Original Data",
+    "pageSize": "Page Size",
+    "lowMatchRateWarning": "Match rate is below 80%. Please check if the key columns are correctly selected."
+  },
+  "export": {
+    "title": "Export Results",
+    "format": "Export Format",
+    "delimiter": "CSV Delimiter",
+    "comma": "Comma",
+    "semicolon": "Semicolon",
+    "tab": "Tab",
+    "selectPath": "Select Save Path",
+    "export": "Export File",
+    "exporting": "Exporting...",
+    "success": "Export Successful",
+    "openFolder": "Open Folder",
+    "fileSaved": "File saved to:"
+  },
+  "common": {
+    "next": "Next",
+    "prev": "Previous",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "reset": "Reset",
+    "help": "Help",
+    "loading": "Loading...",
+    "processing": "Processing...",
+    "success": "Success",
+    "error": "Error",
+    "warning": "Warning",
+    "info": "Info",
+    "retry": "Retry",
+    "close": "Close"
+  },
+  "help": {
+    "title": "Help",
+    "step1Title": "Step 1: Upload Files",
+    "step1Content": "Upload the source file (File A) and target file (File B). Data from File A will be supplemented to File B.",
+    "step2Title": "Step 2: Select Features",
+    "step2Content": "Select key columns for data matching, then select columns to supplement from File A to File B.",
+    "step3Title": "Step 3: Preview Results",
+    "step3Content": "Preview the matching results and export the file after confirmation. Green indicates supplemented data, orange indicates unmatched data.",
+    "faq": "FAQ",
+    "faq1Q": "Why is the match rate low?",
+    "faq1A": "Please check if the key columns are correctly selected and ensure the key values have consistent format in both files.",
+    "faq2Q": "What file formats are supported?",
+    "faq2A": "CSV (.csv), Excel (.xlsx, .xls), and TSV (.tsv) formats are supported.",
+    "faq3Q": "Is there a file size limit?",
+    "faq3A": "The maximum file size is 100MB per file."
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "chinese": "中文",
+    "english": "English"
+  }
+}
