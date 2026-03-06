@@ -5,9 +5,6 @@ services:
     build:
       context: ./data-processor
       dockerfile: Dockerfile
-      platforms:
-        - linux/amd64
-        - linux/arm64
     container_name: data-processor-app
     ports:
       - "8081:80"

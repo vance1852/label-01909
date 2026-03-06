@@ -9,6 +9,7 @@ import {
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import useAppStore from "../stores/useAppStore";
+import { isWebMode } from "../services/webAdapter";
 
 function DataPreview() {
   const { t } = useTranslation();
@@ -223,6 +224,10 @@ function DataPreview() {
   };
 
   const handleOpenFolder = async () => {
+    if (isWebMode()) {
+      message.info(t("web.openFolderTip"), 5);
+      return;
+    }
     if (exportedPath) {
       await window.electronAPI.file.openFolder(exportedPath);
     }
@@ -368,12 +373,16 @@ function DataPreview() {
             </div>
             <div className="result-text">{t("export.success")}</div>
             <div className="result-path">
-              {t("export.fileSaved")} {exportedPath}
+              {isWebMode()
+                ? t("web.exportTip")
+                : `${t("export.fileSaved")} ${exportedPath}`}
             </div>
             <div className="result-actions">
-              <Button icon={<FolderOpenOutlined />} onClick={handleOpenFolder}>
-                {t("export.openFolder")}
-              </Button>
+              {!isWebMode() && (
+                <Button icon={<FolderOpenOutlined />} onClick={handleOpenFolder}>
+                  {t("export.openFolder")}
+                </Button>
+              )}
               <Button
                 icon={<ReloadOutlined />}
                 onClick={() => {

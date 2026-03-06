@@ -130,6 +130,14 @@
     "empty": "暂无可恢复的断点",
     "foundTitle": "发现未完成的任务",
     "foundContent": "检测到有未完成的数据处理任务，是否恢复继续？",
-    "createdAt": "保存时间"
+    "createdAt": "保存时间",
+    "webLimited": "Web 版断点仅保存在浏览器中，刷新页面后需重新上传文件。如需完整的断点续处理功能，请使用 Electron 桌面版。"
+  },
+  "web": {
+    "desktopOnly": "此功能仅在 Electron 桌面版中可用",
+    "openFolderTip": "Web 版不支持打开文件夹，请在浏览器下载目录中查找导出的文件。如需此功能，请使用 Electron 桌面版。",
+    "exportTip": "Web 版将通过浏览器下载导出文件，无法选择保存路径。",
+    "backupTip": "Web 版不支持自动备份功能，请使用 Electron 桌面版以获得完整的备份与事务管理。",
+    "banner": "当前为 Web 版，部分功能受限。如需完整功能（备份、事务管理、断点续处理等），请使用 Electron 桌面版。"
   }
 }

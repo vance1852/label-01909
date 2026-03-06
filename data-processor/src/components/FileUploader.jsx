@@ -129,16 +129,65 @@ function FileUploader() {
     const files = e.dataTransfer.files;
     if (files.length === 0) return;
 
-    // 获取文件路径（Electron 环境下可以获取）
     const file = files[0];
     const filePath = file.path;
 
-    if (!filePath) {
-      message.error("Cannot get file path");
-      return;
+    if (filePath) {
+      // Electron environment: use file path directly
+      await processFile(type, filePath);
+    } else {
+      // Web environment: store file and use virtual path
+      await processFileFromBrowserFile(type, file);
     }
+  };
 
-    await processFile(type, filePath);
+  // Process a browser File object (web mode)
+  const processFileFromBrowserFile = async (type, file) => {
+    const { validateFile: webValidate, getFileInfo: webGetFileInfo, parseFile: webParse } = await import("../services/webFileService");
+
+    const setLoading = type === "A" ? setLoadingA : setLoadingB;
+    const setProgress = type === "A" ? setProgressA : setProgressB;
+    const setError = type === "A" ? setErrorA : setErrorB;
+    const setFile = type === "A" ? setFileA : setFileB;
+    const setFileData = type === "A" ? setFileAData : setFileBData;
+
+    try {
+      setLoading(true);
+      setError(null);
+      setProgress(0);
+      currentTypeRef.current = type;
+
+      const validation = webValidate(file);
+      if (!validation.valid) {
+        const error = validation.errors[0];
+        setError(t(`upload.errors.${error.type.toLowerCase()}`) || error.message);
+        setLoading(false);
+        return;
+      }
+
+      const fileInfo = webGetFileInfo(file);
+      setFile(fileInfo);
+
+      const parseResult = await webParse(file, { preserveWorkbook: type === "B" }, (percent) => {
+        if (type === "A") setProgressA(percent);
+        else setProgressB(percent);
+      });
+
+      if (type === "B") {
+        setFileBData(parseResult.data, parseResult.columns, null);
+      } else {
+        setFileData(parseResult.data, parseResult.columns);
+      }
+      setProgress(100);
+      message.success(t("upload.status.success"));
+    } catch (error) {
+      console.error("File upload error:", error);
+      setError(error.message || t("upload.errors.parseError"));
+      message.error(t("upload.status.error"));
+    } finally {
+      setLoading(false);
+      currentTypeRef.current = null;
+    }
   };
 
   const handleDragOver = (e, type) => {

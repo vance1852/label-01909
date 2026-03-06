@@ -130,6 +130,14 @@
     "empty": "No checkpoints available",
     "foundTitle": "Unfinished Task Found",
     "foundContent": "An unfinished data processing task was detected. Would you like to resume?",
-    "createdAt": "Saved at"
+    "createdAt": "Saved at",
+    "webLimited": "Web checkpoints are stored in browser only. Files need to be re-uploaded after page refresh. Use the Electron desktop version for full checkpoint support."
+  },
+  "web": {
+    "desktopOnly": "This feature is only available in the Electron desktop version",
+    "openFolderTip": "Opening folders is not supported in web mode. Please find the exported file in your browser's download directory. Use the Electron desktop version for this feature.",
+    "exportTip": "In web mode, files are exported via browser download. Save path selection is not available.",
+    "backupTip": "Auto backup is not supported in web mode. Use the Electron desktop version for full backup and transaction management.",
+    "banner": "You are using the Web version with limited features. For full functionality (backup, transaction management, checkpoint recovery, etc.), please use the Electron desktop version."
   }
 }

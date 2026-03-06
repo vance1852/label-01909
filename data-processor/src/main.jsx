@@ -6,7 +6,11 @@ import enUS from "antd/locale/en_US";
 import App from "./App";
 import { I18nextProvider } from "react-i18next";
 import i18n from "./i18n";
+import { installWebAdapter } from "./services/webAdapter";
 import "./styles/global.scss";
+
+// Install browser-based file processing when not in Electron
+installWebAdapter();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 

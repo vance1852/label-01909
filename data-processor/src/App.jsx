@@ -8,6 +8,7 @@ import {
   App as AntApp,
   List,
   Tag,
+  Alert,
 } from "antd";
 import {
   CloudUploadOutlined,
@@ -25,6 +26,7 @@ import FileUploader from "./components/FileUploader";
 import ColumnSelector from "./components/ColumnSelector";
 import DataPreview from "./components/DataPreview";
 import HelpModal from "./components/HelpModal";
+import { isWebMode } from "./services/webAdapter";
 
 function AppContent({ onLocaleChange }) {
   const { t, i18n } = useTranslation();
@@ -86,6 +88,9 @@ function AppContent({ onLocaleChange }) {
       const result = await window.electronAPI.checkpoint.save(state);
       if (result.success) {
         message.success(t("checkpoint.saved"));
+        if (isWebMode()) {
+          message.info(t("checkpoint.webLimited"), 5);
+        }
       } else {
         message.error(result.error);
       }
@@ -103,27 +108,36 @@ function AppContent({ onLocaleChange }) {
       if (result.success) {
         const state = result.state;
 
-        // 重新解析文件
-        if (state.fileAPath) {
-          const fileInfo = await window.electronAPI.file.getFileInfo(
-            state.fileAPath,
-          );
-          setFileA(fileInfo);
-          const parseResult = await window.electronAPI.file.parse(
-            state.fileAPath,
-          );
-          setFileAData(parseResult.data, parseResult.columns);
+        // 重新解析文件（only possible in Electron mode with file paths）
+        if (state.fileAPath && window.electronAPI.file.getFileInfo) {
+          try {
+            const fileInfo = await window.electronAPI.file.getFileInfo(
+              state.fileAPath,
+            );
+            setFileA(fileInfo);
+            const parseResult = await window.electronAPI.file.parse(
+              state.fileAPath,
+            );
+            setFileAData(parseResult.data, parseResult.columns);
+          } catch {
+            // In web mode, file paths are virtual and may not persist across sessions
+            console.warn("Could not restore File A - file re-upload required");
+          }
         }
 
         if (state.fileBPath) {
-          const fileInfo = await window.electronAPI.file.getFileInfo(
-            state.fileBPath,
-          );
-          setFileB(fileInfo);
-          const parseResult = await window.electronAPI.file.parse(
-            state.fileBPath,
-          );
-          setFileBData(parseResult.data, parseResult.columns, state.fileBPath);
+          try {
+            const fileInfo = await window.electronAPI.file.getFileInfo(
+              state.fileBPath,
+            );
+            setFileB(fileInfo);
+            const parseResult = await window.electronAPI.file.parse(
+              state.fileBPath,
+            );
+            setFileBData(parseResult.data, parseResult.columns, state.fileBPath);
+          } catch {
+            console.warn("Could not restore File B - file re-upload required");
+          }
         }
 
         // 恢复其他状态
@@ -269,6 +283,15 @@ function AppContent({ onLocaleChange }) {
       </header>
 
       <main className="app-content">
+        {isWebMode() && (
+          <Alert
+            message={t("web.banner")}
+            type="info"
+            showIcon
+            closable
+            style={{ marginBottom: 16 }}
+          />
+        )}
         <div className="steps-container">
           <Steps current={currentStep} items={steps} />
         </div>
