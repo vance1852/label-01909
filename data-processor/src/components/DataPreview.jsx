@@ -577,6 +577,7 @@ function DataPreview() {
             <Radio.Group
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value)}
+              style={{ display: "flex", flexDirection: "column", gap: 8 }}
             >
               <Radio value="xlsx">Excel (.xlsx)</Radio>
               <Radio value="xlsm">Excel with Macros (.xlsm)</Radio>
@@ -654,16 +655,6 @@ function DataPreview() {
           </div>
         )}
 
-        {/* Web 版桌面推荐提示 */}
-        {isWebMode() && (
-          <Alert
-            type="info"
-            message={t("web.desktopRecommend")}
-            description={t("web.desktopRecommendDesc")}
-            showIcon
-            style={{ marginTop: 16 }}
-          />
-        )}
       </div>
     </div>
   );

@@ -352,15 +352,6 @@ function AppContent({ onLocaleChange }) {
         }}
         content={t("app.subtitle")}
       >
-        {isWebMode() && (
-          <Alert
-            message={t("web.banner")}
-            type="info"
-            showIcon
-            closable
-            style={{ marginBottom: 16 }}
-          />
-        )}
         
         {updateInfo && updateInfo.hasUpdate && (
           <Alert

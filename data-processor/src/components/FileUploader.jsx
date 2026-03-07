@@ -435,15 +435,15 @@ function FileUploader() {
 
   return (
     <div className="upload-section">
-      {/* Web 版桌面推荐提示 */}
+      {/* Web 版提示 */}
       {isWebMode() && (
         <Alert
-          type="info"
-          message={t("web.desktopRecommend")}
-          description={t("web.desktopRecommendDesc")}
+          type="warning"
+          message={t("web.combinedTip")}
           icon={<DesktopOutlined />}
           showIcon
-          style={{ marginBottom: 16 }}
+          closable
+          style={{ marginBottom: 0, gridColumn: "1 / -1" }}
         />
       )}
       {renderUploadCard("A", fileA, statusA, progressA, errorA)}
