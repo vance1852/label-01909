@@ -2,9 +2,12 @@ appId: com.dataprocessor.app
 productName: Data Processor
 copyright: Copyright © 2024
 
-# Electron 下载镜像配置（解决国内网络问题）
+# Electron 下载镜像配置
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/
+
+# 禁用 npmmirror，使用官方 GitHub 源下载 electron-builder 二进制文件
+downloadAlternateFFmpeg: false
 
 directories:
   output: release
@@ -30,19 +33,10 @@ win:
         - arm64
   icon: build/icon.ico
 
-# macOS 配置
+# macOS 配置 - 只构建当前架构
 mac:
   target:
-    # DMG 安装包
-    - target: dmg
-      arch:
-        - x64
-        - arm64
-    # ZIP 便携版（单文件）
-    - target: zip
-      arch:
-        - x64
-        - arm64
+    - target: dir
   icon: build/icon.icns
   category: public.app-category.productivity
 

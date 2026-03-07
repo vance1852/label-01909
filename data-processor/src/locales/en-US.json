@@ -173,7 +173,8 @@
     "backupTip": "Auto backup is not supported in web mode. Use the Electron desktop version for full backup and transaction management.",
     "banner": "You are using the Web version with limited features. For full functionality (backup, transaction management, checkpoint recovery, etc.), please use the Electron desktop version.",
     "desktopRecommend": "Desktop Version Recommended",
-    "desktopRecommendDesc": "The Web version is for demo or development only. For full features (auto backup, transaction management, checkpoint recovery, Excel format preservation, etc.), please download and use the Electron desktop version."
+    "desktopRecommendDesc": "The Web version is for demo or development only. For full features (auto backup, transaction management, checkpoint recovery, Excel format preservation, etc.), please download and use the Electron desktop version.",
+    "checkpointNotSupported": "Checkpoint saving is not supported in web mode. Please use the Electron desktop version."
   },
   "update": {
     "available": "Update Available",

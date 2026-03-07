@@ -60,10 +60,13 @@ function AppContent({ onLocaleChange }) {
     setFileBData,
   } = useAppStore();
 
-  // 启动时自动检查更新（按规范要求）
+  // 启动时自动检查更新（按规范要求，仅 Electron 模式）
   useEffect(() => {
+    // Web 模式下跳过更新检查
+    if (isWebMode()) return;
+
     const checkForUpdates = async () => {
-      if (!window.electronAPI) return;
+      if (!window.electronAPI?.system?.checkUpdate) return;
 
       try {
         const result = await window.electronAPI.system.checkUpdate();
@@ -112,10 +115,13 @@ function AppContent({ onLocaleChange }) {
     return () => clearTimeout(timer);
   }, [t]);
 
-  // 启动时检查是否有可恢复的断点
+  // 启动时检查是否有可恢复的断点（仅 Electron 模式）
   useEffect(() => {
+    // Web 模式下跳过断点检查
+    if (isWebMode()) return;
+
     const checkForCheckpoints = async () => {
-      if (!window.electronAPI) return;
+      if (!window.electronAPI?.checkpoint?.list) return;
 
       try {
         const result = await window.electronAPI.checkpoint.list();
@@ -140,16 +146,17 @@ function AppContent({ onLocaleChange }) {
 
   // 保存断点
   const handleSaveCheckpoint = async () => {
-    if (!window.electronAPI) return;
+    if (isWebMode()) {
+      message.info(t("web.checkpointNotSupported"), 5);
+      return;
+    }
+    if (!window.electronAPI?.checkpoint?.save) return;
 
     try {
       const state = getCheckpointState();
       const result = await window.electronAPI.checkpoint.save(state);
       if (result.success) {
         message.success(t("checkpoint.saved"));
-        if (isWebMode()) {
-          message.info(t("checkpoint.webLimited"), 5);
-        }
       } else {
         message.error(result.error);
       }
@@ -160,7 +167,7 @@ function AppContent({ onLocaleChange }) {
 
   // 恢复断点
   const handleRestoreCheckpoint = async (checkpointId) => {
-    if (!window.electronAPI) return;
+    if (isWebMode() || !window.electronAPI?.checkpoint?.restore) return;
 
     try {
       const result = await window.electronAPI.checkpoint.restore(checkpointId);
@@ -217,7 +224,7 @@ function AppContent({ onLocaleChange }) {
 
   // 删除断点
   const handleDeleteCheckpoint = async (checkpointId) => {
-    if (!window.electronAPI) return;
+    if (isWebMode() || !window.electronAPI?.checkpoint?.delete) return;
 
     try {
       await window.electronAPI.checkpoint.delete(checkpointId);
@@ -230,7 +237,7 @@ function AppContent({ onLocaleChange }) {
 
   // 刷新断点列表
   const refreshCheckpoints = async () => {
-    if (!window.electronAPI) return;
+    if (isWebMode() || !window.electronAPI?.checkpoint?.list) return;
 
     try {
       const result = await window.electronAPI.checkpoint.list();

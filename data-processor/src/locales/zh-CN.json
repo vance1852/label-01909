@@ -173,7 +173,8 @@
     "backupTip": "Web 版不支持自动备份功能，请使用 Electron 桌面版以获得完整的备份与事务管理。",
     "banner": "当前为 Web 版，部分功能受限。如需完整功能（备份、事务管理、断点续处理等），请使用 Electron 桌面版。",
     "desktopRecommend": "推荐使用桌面版",
-    "desktopRecommendDesc": "Web 版仅用于演示或开发调试。如需完整功能（自动备份、事务管理、断点续处理、Excel格式保留等），请下载使用 Electron 桌面版。"
+    "desktopRecommendDesc": "Web 版仅用于演示或开发调试。如需完整功能（自动备份、事务管理、断点续处理、Excel格式保留等），请下载使用 Electron 桌面版。",
+    "checkpointNotSupported": "Web 版不支持断点保存功能，请使用 Electron 桌面版。"
   },
   "update": {
     "available": "发现新版本",
