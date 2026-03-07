@@ -15,7 +15,8 @@
     "fileADesc": "从此文件提取数据",
     "fileBDesc": "将数据补充到此文件",
     "dragText": "点击或拖拽文件到此区域上传",
-    "supportedFormats": "支持格式：CSV (.csv)、Excel (.xlsx, .xls)、TSV (.tsv)",
+    "supportedFormats": "支持格式：CSV (.csv)、Excel (.xlsx, .xlsm, .xls)、TSV (.tsv)",
+    "supportedFormatsHint": "支持的文件格式",
     "maxSize": "文件大小限制：100MB",
     "status": {
       "ready": "准备中",
@@ -28,6 +29,8 @@
       "fileTooLarge": "文件大小超过限制",
       "permissionDenied": "无法读取文件：权限不足",
       "fileNotFound": "文件不存在",
+      "fileCorrupted": "文件已损坏或无法读取",
+      "formatMismatch": "文件扩展名与实际内容不匹配",
       "parseError": "文件解析失败"
     }
   },
@@ -47,8 +50,26 @@
     "selectAll": "全选",
     "deselectAll": "取消全选",
     "selectedCount": "已选择 {{count}} 列",
+    "selectedColumns": "已选列",
+    "dragToReorder": "拖拽排序",
+    "dragHint": "支持拖拽选择和排序列",
     "similarColumns": "相似列名提示",
-    "similarColumnsDesc": "检测到以下列名相似但不完全匹配，请确认是否需要调整"
+    "similarColumnsDesc": "检测到以下列名相似但不完全匹配，点击可快速应用映射",
+    "configureMapping": "配置映射",
+    "columnMappingTitle": "列名映射配置",
+    "columnMappingDesc": "当文件A和文件B的列名不完全一致但语义相同时，可以配置映射关系",
+    "fileAColumn": "文件A列",
+    "fileBColumn": "文件B列",
+    "fileAColumns": "文件A所有列",
+    "fileBColumns": "文件B所有列",
+    "fileBColumnsDesc": "文件B的列结构（只读，用于参考和映射）",
+    "applyMapping": "应用",
+    "clickToApply": "点击应用此映射",
+    "noSimilarColumns": "未检测到相似列名",
+    "mappedTo": "映射到",
+    "configuredMappings": "已配置的映射",
+    "suggestedMappings": "建议的映射",
+    "applied": "已应用"
   },
   "preview": {
     "title": "结果预览",
@@ -66,7 +87,17 @@
     "pageSize": "每页条数",
     "lowMatchRateWarning": "匹配率低于80%，请检查主键列选择是否正确",
     "total": "共 {{total}} 条",
-    "itemsPerPage": "条/页"
+    "itemsPerPage": "条/页",
+    "clearSort": "清除排序",
+    "multiSortTip": "按住 Shift 点击可多列排序",
+    "matching": "正在匹配数据...",
+    "matchCompleted": "匹配完成",
+    "matchError": "匹配失败",
+    "matchErrorDesc": "数据匹配过程中发生错误，请检查数据格式后重试",
+    "matchCancelled": "匹配已取消",
+    "cancelMatch": "取消匹配",
+    "retryMatch": "重试匹配",
+    "progressUpdateHint": "进度每2秒更新一次"
   },
   "export": {
     "title": "导出结果",
@@ -80,7 +111,9 @@
     "exporting": "导出中...",
     "success": "导出成功",
     "openFolder": "打开文件夹",
-    "fileSaved": "文件已保存至："
+    "fileSaved": "文件已保存至：",
+    "xlsWarning": "旧版 Excel 格式宏保留受限",
+    "xlsWarningDesc": "xls 格式（Excel 97-2003）的宏保留能力受 SheetJS 库限制，可能无法完整保留复杂宏。如需完整保留宏，建议使用 .xlsm 格式。"
   },
   "common": {
     "next": "下一步",
@@ -138,6 +171,17 @@
     "openFolderTip": "Web 版不支持打开文件夹，请在浏览器下载目录中查找导出的文件。如需此功能，请使用 Electron 桌面版。",
     "exportTip": "Web 版将通过浏览器下载导出文件，无法选择保存路径。",
     "backupTip": "Web 版不支持自动备份功能，请使用 Electron 桌面版以获得完整的备份与事务管理。",
-    "banner": "当前为 Web 版，部分功能受限。如需完整功能（备份、事务管理、断点续处理等），请使用 Electron 桌面版。"
+    "banner": "当前为 Web 版，部分功能受限。如需完整功能（备份、事务管理、断点续处理等），请使用 Electron 桌面版。",
+    "desktopRecommend": "推荐使用桌面版",
+    "desktopRecommendDesc": "Web 版仅用于演示或开发调试。如需完整功能（自动备份、事务管理、断点续处理、Excel格式保留等），请下载使用 Electron 桌面版。"
+  },
+  "update": {
+    "available": "发现新版本",
+    "newVersion": "新版本",
+    "viewDetails": "查看详情",
+    "download": "下载更新",
+    "checking": "正在检查更新...",
+    "noUpdate": "当前已是最新版本",
+    "checkFailed": "检查更新失败"
   }
 }

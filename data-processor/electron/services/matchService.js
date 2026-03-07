@@ -1,7 +1,29 @@
 const { Worker } = require("worker_threads");
 const path = require("path");
 
+// 保存当前运行的 Worker 引用，用于取消操作
+let currentWorker = null;
+
 class MatchService {
+  /**
+   * 取消当前正在运行的匹配任务
+   * @returns {boolean} 是否成功取消
+   */
+  static cancelMatch() {
+    if (currentWorker) {
+      currentWorker.terminate();
+      currentWorker = null;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 检查是否有正在运行的匹配任务
+   */
+  static isMatchRunning() {
+    return currentWorker !== null;
+  }
   /**
    * 计算编辑距离（Levenshtein Distance）
    */
@@ -73,7 +95,7 @@ class MatchService {
 
   /**
    * 使用 Worker 线程执行数据匹配（异步，不阻塞主进程）
-   * 包含30分钟超时控制
+   * 包含30分钟超时控制，支持取消操作
    */
   static matchDataAsync(params, onProgress = null) {
     return new Promise((resolve, reject) => {
@@ -83,9 +105,13 @@ class MatchService {
         workerData: params,
       });
 
+      // 保存 worker 引用，用于取消操作
+      currentWorker = worker;
+
       // 30分钟超时控制 (1800000ms)
       const TIMEOUT_MS = 30 * 60 * 1000;
       const timeoutId = setTimeout(() => {
+        currentWorker = null;
         worker.terminate();
         reject(
           new Error(
@@ -99,17 +125,20 @@ class MatchService {
           onProgress(message.percent);
         } else if (message.type === "result") {
           clearTimeout(timeoutId);
+          currentWorker = null;
           resolve(message.data);
         }
       });
 
       worker.on("error", (err) => {
         clearTimeout(timeoutId);
+        currentWorker = null;
         reject(err);
       });
 
       worker.on("exit", (code) => {
         clearTimeout(timeoutId);
+        currentWorker = null;
         if (code !== 0) {
           reject(new Error(`Worker stopped with exit code ${code}`));
         }
@@ -119,6 +148,7 @@ class MatchService {
 
   /**
    * 同步执行数据匹配（用于小数据量或测试）
+   * 支持列名映射：当A/B列名不同时，通过 columnMappings 指定映射关系
    */
   static matchData(params) {
     const {
@@ -127,6 +157,7 @@ class MatchService {
       sourceKeyColumn,
       targetKeyColumn,
       columnsToMatch,
+      columnMappings = {}, // { sourceColumn: targetColumn }
       matchMode = "exact",
       fuzzyThreshold = 0.8,
     } = params;
@@ -185,18 +216,25 @@ class MatchService {
       const supplementedColumns = [];
       const nullColumns = [];
 
-      for (const col of columnsToMatch) {
+      for (const sourceCol of columnsToMatch) {
+        // 获取目标列名（如果有映射则使用映射的列名，否则使用同名）
+        const targetCol = columnMappings[sourceCol] || sourceCol;
+        
         if (
           matchedSourceRow &&
-          matchedSourceRow[col] !== undefined &&
-          matchedSourceRow[col] !== null
+          matchedSourceRow[sourceCol] !== undefined &&
+          matchedSourceRow[sourceCol] !== null
         ) {
-          targetRow[col] = matchedSourceRow[col];
-          supplementedColumns.push(col);
+          // 将源数据写入目标列（支持列名映射）
+          targetRow[targetCol] = matchedSourceRow[sourceCol];
+          supplementedColumns.push(targetCol);
           stats.supplementedCells++;
         } else {
-          targetRow[col] = null;
-          nullColumns.push(col);
+          // 如果目标列不存在，设为 null
+          if (targetRow[targetCol] === undefined) {
+            targetRow[targetCol] = null;
+          }
+          nullColumns.push(targetCol);
           stats.nullCells++;
         }
       }

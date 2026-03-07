@@ -1,6 +1,17 @@
 # 离线文件数据处理桌面应用 / Offline Data File Processing Desktop Application
 
-本应用提供两种运行模式：Electron 桌面应用和 Docker Web 版。核心的文件上传、数据匹配、结果预览、文件导出功能在两种模式下均完整可用，差异如下：
+## 系统要求
+
+- **Node.js**: >= 20.0.0 (必需)
+- **npm**: >= 10.0.0 (推荐)
+
+> ⚠️ 安装依赖前请确保 Node.js 版本不低于 20.x，否则安装将失败。
+
+本应用提供两种运行模式：Electron 桌面应用（主形态）和 Docker Web 版（演示/开发用途）。
+
+> ⚠️ **重要说明**：桌面版为本应用的主要形态，提供完整的离线数据处理能力。Web 版仅用于演示或开发调试，部分依赖本地文件系统的功能（备份、事务管理、断点续处理等）不可用。
+
+核心的文件上传、数据匹配、结果预览、文件导出功能在两种模式下均完整可用，差异如下：
 
 | 功能 | Electron 桌面版 | Docker Web 版 |
 | --- | --- | --- |
@@ -28,7 +39,11 @@
 # 进入项目目录
 cd data-processor
 
-# 安装依赖（如遇网络问题，先设置镜像）
+# 安装依赖（如遇网络问题，先设置 Electron 镜像）
+# macOS/Linux:
+export ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
+npm install
+
 # Windows PowerShell:
 $env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
 npm install

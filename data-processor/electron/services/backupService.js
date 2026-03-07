@@ -28,6 +28,12 @@ class BackupService {
     await fs.writeJson(this.metadataFile, metadata, { spaces: 2 });
   }
 
+  /**
+   * 创建原始文件备份
+   * @param {string} filePath - 原始文件路径
+   * @param {Buffer|object} fileData - 可选的文件数据（如果提供则直接写入）
+   * @returns {Promise<{id: string, path: string}>}
+   */
   async createBackup(filePath, fileData = null) {
     const backupId = uuidv4();
     const timestamp = dayjs().format("YYYYMMDD_HHmmss");
@@ -55,9 +61,57 @@ class BackupService {
     const metadata = await this.getMetadata();
     metadata.backups.push({
       id: backupId,
+      type: "original", // 原始文件备份
       originalPath: filePath,
       backupPath: backupFilePath,
       fileName: fileName,
+      createdAt: dayjs().toISOString(),
+      expiresAt: dayjs().add(24, "hour").toISOString(),
+    });
+
+    await this.saveMetadata(metadata);
+
+    return {
+      id: backupId,
+      path: backupFilePath,
+    };
+  }
+
+  /**
+   * 创建中间数据备份（按规范要求：备份中间数据）
+   * @param {string} stage - 处理阶段（parse/match/export）
+   * @param {object} data - 中间数据
+   * @param {object} context - 上下文信息
+   * @returns {Promise<{id: string, path: string}>}
+   */
+  async createIntermediateBackup(stage, data, context = {}) {
+    const backupId = uuidv4();
+    const timestamp = dayjs().format("YYYYMMDD_HHmmss");
+    const dateDir = dayjs().format("YYYY-MM-DD");
+    const backupFileName = `intermediate_${stage}_${timestamp}.json`;
+
+    const backupDirPath = path.join(this.backupDir, dateDir);
+    await fs.ensureDir(backupDirPath);
+
+    const backupFilePath = path.join(backupDirPath, backupFileName);
+
+    const backupData = {
+      stage,
+      timestamp: dayjs().toISOString(),
+      context,
+      data,
+    };
+
+    await fs.writeJson(backupFilePath, backupData, { spaces: 2 });
+
+    const metadata = await this.getMetadata();
+    metadata.backups.push({
+      id: backupId,
+      type: "intermediate", // 中间数据备份
+      stage,
+      backupPath: backupFilePath,
+      fileName: backupFileName,
+      context,
       createdAt: dayjs().toISOString(),
       expiresAt: dayjs().add(24, "hour").toISOString(),
     });
@@ -82,21 +136,39 @@ class BackupService {
       throw new Error("Backup file not found");
     }
 
+    // 根据备份类型返回不同格式的数据
+    if (backup.type === "intermediate") {
+      const data = await fs.readJson(backup.backupPath);
+      return {
+        type: "intermediate",
+        stage: backup.stage,
+        path: backup.backupPath,
+        data: data.data,
+        context: data.context,
+      };
+    }
+
     return {
+      type: "original",
       path: backup.backupPath,
       originalPath: backup.originalPath,
       data: await fs.readFile(backup.backupPath),
     };
   }
 
-  async listBackups() {
+  async listBackups(type = null) {
     const metadata = await this.getMetadata();
     const now = dayjs();
 
     // 过滤掉过期的备份
-    const validBackups = metadata.backups.filter((b) => {
+    let validBackups = metadata.backups.filter((b) => {
       return dayjs(b.expiresAt).isAfter(now);
     });
+
+    // 如果指定了类型，进一步过滤
+    if (type) {
+      validBackups = validBackups.filter((b) => b.type === type);
+    }
 
     return validBackups;
   }

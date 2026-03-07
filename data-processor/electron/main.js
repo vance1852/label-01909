@@ -63,8 +63,9 @@ async function initServices() {
   updateService = new UpdateService(app, logService);
 
   // 清理过期日志和备份
+  // 按规范要求：日志保留30天，备份保留24小时
   await logService.cleanOldLogs(30);
-  await backupService.cleanOldBackups(7);
+  await backupService.cleanOldBackups(1);
 }
 
 app.whenReady().then(async () => {
@@ -82,6 +83,22 @@ app.whenReady().then(async () => {
   );
 
   createWindow();
+
+  // 应用启动时自动检查更新（仅下载更新信息，不自动下载安装包）
+  setTimeout(async () => {
+    try {
+      logService.info("Auto checking for updates on startup...");
+      const updateResult = await updateService.checkForUpdate();
+      logService.info("Startup update check completed", updateResult);
+      
+      // 如果有更新，通知渲染进程
+      if (updateResult.hasUpdate && mainWindow) {
+        mainWindow.webContents.send("update:available", updateResult);
+      }
+    } catch (error) {
+      logService.error("Startup update check failed", error);
+    }
+  }, 3000); // 延迟3秒检查，避免影响启动速度
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {

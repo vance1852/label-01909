@@ -9,14 +9,44 @@ function setupFileHandlers(
   backupService,
   transactionService,
 ) {
-  // 发送进度到渲染进程
-  const sendProgress = (channel, percent) => {
+  // 处理进度节流状态（按规范要求：处理进度每2秒更新一次）
+  const PROCESS_PROGRESS_INTERVAL_MS = 2000;
+  let lastProcessProgressTime = 0;
+  let lastProcessProgressPercent = 0;
+
+  // 发送上传/解析进度到渲染进程（实时，精确到1%）
+  // 按规范要求：上传进度需精确到1%
+  const sendParseProgress = (channel, percent) => {
     const windows = BrowserWindow.getAllWindows();
     windows.forEach((win) => {
       if (!win.isDestroyed()) {
         win.webContents.send(channel, { percent });
       }
     });
+  };
+
+  // 发送数据处理进度（带2秒节流）
+  // 按规范要求：处理进度实时反馈，每2秒更新一次进度信息
+  const sendProcessProgress = (channel, percent) => {
+    const now = Date.now();
+    if (now - lastProcessProgressTime >= PROCESS_PROGRESS_INTERVAL_MS || percent === 100 || percent === 0) {
+      if (percent !== lastProcessProgressPercent || percent === 100 || percent === 0) {
+        lastProcessProgressTime = now;
+        lastProcessProgressPercent = percent;
+        const windows = BrowserWindow.getAllWindows();
+        windows.forEach((win) => {
+          if (!win.isDestroyed()) {
+            win.webContents.send(channel, { percent });
+          }
+        });
+      }
+    }
+  };
+
+  // 重置处理进度节流状态
+  const resetProcessProgressThrottle = () => {
+    lastProcessProgressTime = 0;
+    lastProcessProgressPercent = 0;
   };
 
   // 选择文件
@@ -50,10 +80,11 @@ function setupFileHandlers(
     }
   });
 
-  // 验证文件
+  // 验证文件（使用 file-type 库进行深度验证）
   ipcMain.handle("file:validate", async (event, filePath) => {
     try {
-      const result = FileService.validateFile(filePath);
+      // 使用增强的验证方法（包含 file-type 魔数检测）
+      const result = await FileService.validateFileWithMagicBytes(filePath);
       logService.info("File validation", { filePath, result });
       return result;
     } catch (error) {
@@ -62,7 +93,7 @@ function setupFileHandlers(
     }
   });
 
-  // 解析文件（带真实进度）
+  // 解析文件（上传进度实时更新，精确到1%）
   ipcMain.handle("file:parse", async (event, filePath, options = {}) => {
     try {
       logService.info("Parsing file", { filePath, options });
@@ -70,12 +101,12 @@ function setupFileHandlers(
       // 创建备份
       await backupService.createBackup(filePath);
 
-      // 带进度回调的解析
+      // 带进度回调的解析（上传/解析进度实时更新，精确到1%）
       const result = await FileService.parseFile(
         filePath,
         options,
         (percent) => {
-          sendProgress("file:parseProgress", percent);
+          sendParseProgress("file:parseProgress", percent);
         },
       );
 
@@ -238,12 +269,12 @@ function setupFileHandlers(
         modifiedTime: stats.mtime,
       };
 
-      // 解析文件
+      // 解析文件（修复：使用正确的函数名 sendParseProgress）
       const result = await FileService.parseFile(
         filePath,
         options,
         (percent) => {
-          sendProgress("file:parseProgress", percent);
+          sendParseProgress("file:parseProgress", percent);
         },
       );
 

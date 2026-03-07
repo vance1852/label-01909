@@ -126,6 +126,18 @@ function setupDataHandlers(ipcMain, logService, transactionService) {
       throw error;
     }
   });
+
+  // 取消匹配操作
+  ipcMain.handle("data:cancelMatch", async () => {
+    try {
+      const cancelled = MatchService.cancelMatch();
+      logService.info("Match cancellation requested", { cancelled });
+      return { cancelled };
+    } catch (error) {
+      logService.error("Cancel match failed", error);
+      throw error;
+    }
+  });
 }
 
 module.exports = { setupDataHandlers };

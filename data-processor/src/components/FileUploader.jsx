@@ -1,21 +1,75 @@
-import { useState, useEffect, useRef } from "react";
-import { Progress, Button, Spin, App, Tooltip } from "antd";
+import React, { useState, useEffect, useRef } from "react";
+import { Progress, Button, Spin, App, Tooltip, Tag, Alert } from "antd";
 import {
   InboxOutlined,
   FileExcelOutlined,
+  FileTextOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
   DeleteOutlined,
   QuestionCircleOutlined,
+  LoadingOutlined,
+  CloudUploadOutlined,
+  DesktopOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import useAppStore from "../stores/useAppStore";
+import { isWebMode } from "../services/webAdapter";
+
+// 文件格式图标映射（按规范要求：包含文件格式图标）
+const FORMAT_ICONS = {
+  ".csv": <FileTextOutlined style={{ color: "#52c41a", fontSize: 32 }} />,
+  ".tsv": <FileTextOutlined style={{ color: "#13c2c2", fontSize: 32 }} />,
+  ".xlsx": <FileExcelOutlined style={{ color: "#1890ff", fontSize: 32 }} />,
+  ".xlsm": <FileExcelOutlined style={{ color: "#722ed1", fontSize: 32 }} />,
+  ".xls": <FileExcelOutlined style={{ color: "#fa8c16", fontSize: 32 }} />,
+};
+
+// 文件格式说明（按规范要求：包含格式说明）
+const FORMAT_DESCRIPTIONS = {
+  ".csv": "CSV (逗号分隔值)",
+  ".tsv": "TSV (制表符分隔值)",
+  ".xlsx": "Excel 2007+",
+  ".xlsm": "Excel (含宏)",
+  ".xls": "Excel 97-2003",
+};
+
+// 上传状态枚举（按规范要求：准备中、上传中、上传完成、上传失败）
+const UPLOAD_STATUS = {
+  IDLE: "idle",           // 空闲
+  READY: "ready",         // 准备中
+  UPLOADING: "uploading", // 上传中
+  SUCCESS: "success",     // 上传完成
+  ERROR: "error",         // 上传失败
+};
+
+// 状态文本映射
+const getStatusText = (status, t) => {
+  switch (status) {
+    case UPLOAD_STATUS.READY: return t("upload.status.ready");
+    case UPLOAD_STATUS.UPLOADING: return t("upload.status.uploading");
+    case UPLOAD_STATUS.SUCCESS: return t("upload.status.success");
+    case UPLOAD_STATUS.ERROR: return t("upload.status.error");
+    default: return "";
+  }
+};
+
+// 状态颜色映射
+const getStatusColor = (status) => {
+  switch (status) {
+    case UPLOAD_STATUS.READY: return "processing";
+    case UPLOAD_STATUS.UPLOADING: return "processing";
+    case UPLOAD_STATUS.SUCCESS: return "success";
+    case UPLOAD_STATUS.ERROR: return "error";
+    default: return "default";
+  }
+};
 
 function FileUploader() {
   const { t } = useTranslation();
   const { message } = App.useApp();
-  const [loadingA, setLoadingA] = useState(false);
-  const [loadingB, setLoadingB] = useState(false);
+  const [statusA, setStatusA] = useState(UPLOAD_STATUS.IDLE);
+  const [statusB, setStatusB] = useState(UPLOAD_STATUS.IDLE);
   const [progressA, setProgressA] = useState(0);
   const [progressB, setProgressB] = useState(0);
   const [errorA, setErrorA] = useState(null);
@@ -28,7 +82,25 @@ function FileUploader() {
   const { fileA, fileB, setFileA, setFileB, setFileAData, setFileBData } =
     useAppStore();
 
-  // 监听解析进度
+  // 错误类型到 i18n 键的映射
+  const ERROR_TYPE_MAP = {
+    "FORMAT_ERROR": "formatError",
+    "FILE_TOO_LARGE": "fileTooLarge",
+    "PERMISSION_DENIED": "permissionDenied",
+    "FILE_NOT_FOUND": "fileNotFound",
+    "FILE_CORRUPTED": "fileCorrupted",
+    "FORMAT_MISMATCH": "formatMismatch",
+    "PARSE_ERROR": "parseError",
+  };
+
+  const getErrorMessage = (error) => {
+    const errorType = error.type || "";
+    const i18nKey = ERROR_TYPE_MAP[errorType] || errorType.toLowerCase().replace(/_/g, "");
+    const translated = t(`upload.errors.${i18nKey}`);
+    return translated.startsWith("upload.errors.") ? error.message : translated;
+  };
+
+  // 监听解析进度（实时更新，精确到1%）
   useEffect(() => {
     if (!window.electronAPI) return;
 
@@ -49,14 +121,15 @@ function FileUploader() {
       return;
     }
 
-    const setLoading = type === "A" ? setLoadingA : setLoadingB;
+    const setStatus = type === "A" ? setStatusA : setStatusB;
     const setProgress = type === "A" ? setProgressA : setProgressB;
     const setError = type === "A" ? setErrorA : setErrorB;
     const setFile = type === "A" ? setFileA : setFileB;
     const setFileData = type === "A" ? setFileAData : setFileBData;
 
     try {
-      setLoading(true);
+      // 状态：准备中
+      setStatus(UPLOAD_STATUS.READY);
       setError(null);
       setProgress(0);
       currentTypeRef.current = type;
@@ -65,38 +138,40 @@ function FileUploader() {
       const validation = await window.electronAPI.file.validate(filePath);
       if (!validation.valid) {
         const error = validation.errors[0];
-        setError(
-          t(`upload.errors.${error.type.toLowerCase()}`) || error.message,
-        );
-        setLoading(false);
+        setError(getErrorMessage(error));
+        setStatus(UPLOAD_STATUS.ERROR);
         return;
       }
+
+      // 状态：上传中
+      setStatus(UPLOAD_STATUS.UPLOADING);
 
       // 获取文件信息
       const fileInfo = await window.electronAPI.file.getFileInfo(filePath);
       setFile(fileInfo);
 
-      // 解析文件（进度通过 IPC 事件实时更新）
-      // 对于文件B，需要保存原始文件路径用于导出时保持格式
+      // 解析文件（进度实时更新，精确到1%）
       const parseResult = await window.electronAPI.file.parse(filePath, {
         preserveWorkbook: type === "B",
       });
 
       if (type === "B") {
-        // 文件B需要保存原始路径，用于导出时读取原始workbook
         setFileBData(parseResult.data, parseResult.columns, filePath);
       } else {
         setFileData(parseResult.data, parseResult.columns);
       }
       setProgress(100);
 
+      // 状态：上传完成
+      setStatus(UPLOAD_STATUS.SUCCESS);
       message.success(t("upload.status.success"));
     } catch (error) {
       console.error("File upload error:", error);
       setError(error.message || t("upload.errors.parseError"));
+      // 状态：上传失败
+      setStatus(UPLOAD_STATUS.ERROR);
       message.error(t("upload.status.error"));
     } finally {
-      setLoading(false);
       currentTypeRef.current = null;
     }
   };
@@ -118,7 +193,6 @@ function FileUploader() {
     }
   };
 
-  // 处理拖拽上传
   const handleDrop = async (e, type) => {
     e.preventDefault();
     e.stopPropagation();
@@ -133,26 +207,23 @@ function FileUploader() {
     const filePath = file.path;
 
     if (filePath) {
-      // Electron environment: use file path directly
       await processFile(type, filePath);
     } else {
-      // Web environment: store file and use virtual path
       await processFileFromBrowserFile(type, file);
     }
   };
 
-  // Process a browser File object (web mode)
   const processFileFromBrowserFile = async (type, file) => {
     const { validateFile: webValidate, getFileInfo: webGetFileInfo, parseFile: webParse } = await import("../services/webFileService");
 
-    const setLoading = type === "A" ? setLoadingA : setLoadingB;
+    const setStatus = type === "A" ? setStatusA : setStatusB;
     const setProgress = type === "A" ? setProgressA : setProgressB;
     const setError = type === "A" ? setErrorA : setErrorB;
     const setFile = type === "A" ? setFileA : setFileB;
     const setFileData = type === "A" ? setFileAData : setFileBData;
 
     try {
-      setLoading(true);
+      setStatus(UPLOAD_STATUS.READY);
       setError(null);
       setProgress(0);
       currentTypeRef.current = type;
@@ -160,10 +231,12 @@ function FileUploader() {
       const validation = webValidate(file);
       if (!validation.valid) {
         const error = validation.errors[0];
-        setError(t(`upload.errors.${error.type.toLowerCase()}`) || error.message);
-        setLoading(false);
+        setError(getErrorMessage(error));
+        setStatus(UPLOAD_STATUS.ERROR);
         return;
       }
+
+      setStatus(UPLOAD_STATUS.UPLOADING);
 
       const fileInfo = webGetFileInfo(file);
       setFile(fileInfo);
@@ -179,13 +252,14 @@ function FileUploader() {
         setFileData(parseResult.data, parseResult.columns);
       }
       setProgress(100);
+      setStatus(UPLOAD_STATUS.SUCCESS);
       message.success(t("upload.status.success"));
     } catch (error) {
       console.error("File upload error:", error);
       setError(error.message || t("upload.errors.parseError"));
+      setStatus(UPLOAD_STATUS.ERROR);
       message.error(t("upload.status.error"));
     } finally {
-      setLoading(false);
       currentTypeRef.current = null;
     }
   };
@@ -210,11 +284,13 @@ function FileUploader() {
       setFileAData(null, []);
       setProgressA(0);
       setErrorA(null);
+      setStatusA(UPLOAD_STATUS.IDLE);
     } else {
       setFileB(null);
       setFileBData(null, []);
       setProgressB(0);
       setErrorB(null);
+      setStatusB(UPLOAD_STATUS.IDLE);
     }
   };
 
@@ -224,17 +300,23 @@ function FileUploader() {
     return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
 
-  const renderUploadCard = (type, file, loading, progress, error) => {
+  // 获取文件格式图标
+  const getFormatIcon = (ext) => {
+    return FORMAT_ICONS[ext?.toLowerCase()] || <FileExcelOutlined style={{ fontSize: 32 }} />;
+  };
+
+  const renderUploadCard = (type, file, status, progress, error) => {
     const isA = type === "A";
     const hasFile = !!file;
     const isDragOver = isA ? dragOverA : dragOverB;
+    const isLoading = status === UPLOAD_STATUS.READY || status === UPLOAD_STATUS.UPLOADING;
 
     return (
       <div
         className={`upload-card ${hasFile ? "has-file" : ""} ${error ? "error" : ""} ${isDragOver ? "drag-over" : ""}`}
       >
         <div className="upload-header">
-          <FileExcelOutlined className="upload-icon" />
+          <CloudUploadOutlined className="upload-icon" />
           <div>
             <div className="upload-title">
               {isA ? t("upload.fileA") : t("upload.fileB")}
@@ -250,34 +332,43 @@ function FileUploader() {
               {isA ? t("upload.fileADesc") : t("upload.fileBDesc")}
             </div>
           </div>
+          {/* 状态指示标签 */}
+          {status !== UPLOAD_STATUS.IDLE && (
+            <Tag color={getStatusColor(status)} style={{ marginLeft: "auto" }}>
+              {status === UPLOAD_STATUS.UPLOADING && <LoadingOutlined style={{ marginRight: 4 }} />}
+              {getStatusText(status, t)}
+            </Tag>
+          )}
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <div className="upload-area">
-            <Spin size="large" />
+            <Spin size="large" indicator={<LoadingOutlined style={{ fontSize: 48 }} spin />} />
             <div className="upload-text" style={{ marginTop: 16 }}>
-              {t("upload.status.uploading")}
+              {status === UPLOAD_STATUS.READY ? t("upload.status.ready") : t("upload.status.uploading")}
             </div>
             <Progress
               percent={progress}
               size="small"
               style={{ width: 200, margin: "16px auto 0" }}
               format={(p) => `${p}%`}
+              status="active"
             />
           </div>
         ) : hasFile ? (
           <div className="file-info">
-            <FileExcelOutlined className="file-icon" />
+            {/* 按格式显示不同图标 */}
+            {getFormatIcon(file.ext)}
             <div className="file-details">
               <div className="file-name">{file.name}</div>
               <div className="file-meta">
-                {formatFileSize(file.size)} | {file.ext.toUpperCase()}
+                {formatFileSize(file.size)} | {FORMAT_DESCRIPTIONS[file.ext?.toLowerCase()] || file.ext?.toUpperCase()}
               </div>
             </div>
             <div className="file-status">
               <CheckCircleOutlined
                 className="status-success"
-                style={{ fontSize: 24 }}
+                style={{ fontSize: 24, color: "#52c41a" }}
               />
             </div>
             <Button
@@ -302,9 +393,40 @@ function FileUploader() {
           </div>
         )}
 
+        {/* 错误提示（按规范要求：包含文件格式图标和格式说明） */}
         {error && (
-          <div style={{ marginTop: 8, color: "#ff4d4f", fontSize: 12 }}>
-            <CloseCircleOutlined /> {error}
+          <div className="upload-error-panel">
+            <div className="error-message">
+              <CloseCircleOutlined style={{ marginRight: 8 }} />
+              {error}
+            </div>
+            <div className="supported-formats-hint">
+              <div className="hint-title">{t("upload.supportedFormatsHint")}:</div>
+              <div className="format-list">
+                {Object.entries(FORMAT_ICONS).map(([ext, icon]) => (
+                  <div key={ext} className="format-item">
+                    {React.cloneElement(icon, { style: { fontSize: 16, marginRight: 4 } })}
+                    <span>{ext}</span>
+                    <span className="format-desc">({FORMAT_DESCRIPTIONS[ext]})</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Button
+              size="small"
+              type="link"
+              onClick={() => {
+                if (type === "A") {
+                  setErrorA(null);
+                  setStatusA(UPLOAD_STATUS.IDLE);
+                } else {
+                  setErrorB(null);
+                  setStatusB(UPLOAD_STATUS.IDLE);
+                }
+              }}
+            >
+              {t("common.retry")}
+            </Button>
           </div>
         )}
       </div>
@@ -313,8 +435,19 @@ function FileUploader() {
 
   return (
     <div className="upload-section">
-      {renderUploadCard("A", fileA, loadingA, progressA, errorA)}
-      {renderUploadCard("B", fileB, loadingB, progressB, errorB)}
+      {/* Web 版桌面推荐提示 */}
+      {isWebMode() && (
+        <Alert
+          type="info"
+          message={t("web.desktopRecommend")}
+          description={t("web.desktopRecommendDesc")}
+          icon={<DesktopOutlined />}
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+      )}
+      {renderUploadCard("A", fileA, statusA, progressA, errorA)}
+      {renderUploadCard("B", fileB, statusB, progressB, errorB)}
     </div>
   );
 }

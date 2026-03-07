@@ -3,11 +3,7 @@ node_modules
 *.log
 test
 electron
-src
-public
 .vscode
 *.md
-*.json
-*.js
-*.yml
-!nginx.conf
+dist
+release

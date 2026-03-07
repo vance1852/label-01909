@@ -19,6 +19,8 @@ const useAppStore = create((set, get) => ({
   sourceKeyColumn: null,
   targetKeyColumn: null,
   columnsToMatch: [],
+  // 列名映射：{ sourceColumn: targetColumn } - 用于A/B列名不同时的映射
+  columnMappings: {},
   matchMode: "exact",
   fuzzyThreshold: 0.8,
 
@@ -70,6 +72,18 @@ const useAppStore = create((set, get) => ({
     }
   },
 
+  // 列名映射管理
+  setColumnMappings: (mappings) => set({ columnMappings: mappings }),
+  setColumnMapping: (sourceCol, targetCol) => {
+    const current = get().columnMappings;
+    set({ columnMappings: { ...current, [sourceCol]: targetCol } });
+  },
+  removeColumnMapping: (sourceCol) => {
+    const current = get().columnMappings;
+    const { [sourceCol]: _, ...rest } = current;
+    set({ columnMappings: rest });
+  },
+
   setMatchMode: (mode) => set({ matchMode: mode }),
   setFuzzyThreshold: (threshold) => set({ fuzzyThreshold: threshold }),
 
@@ -102,6 +116,7 @@ const useAppStore = create((set, get) => ({
       sourceKeyColumn: null,
       targetKeyColumn: null,
       columnsToMatch: [],
+      columnMappings: {},
       matchMode: "exact",
       fuzzyThreshold: 0.8,
       matchResult: null,
@@ -141,6 +156,7 @@ const useAppStore = create((set, get) => ({
       sourceKeyColumn: state.sourceKeyColumn,
       targetKeyColumn: state.targetKeyColumn,
       columnsToMatch: state.columnsToMatch,
+      columnMappings: state.columnMappings,
       matchMode: state.matchMode,
       fuzzyThreshold: state.fuzzyThreshold,
       currentStep: state.currentStep,
@@ -155,6 +171,7 @@ const useAppStore = create((set, get) => ({
       sourceKeyColumn: checkpointState.sourceKeyColumn,
       targetKeyColumn: checkpointState.targetKeyColumn,
       columnsToMatch: checkpointState.columnsToMatch || [],
+      columnMappings: checkpointState.columnMappings || {},
       matchMode: checkpointState.matchMode || "exact",
       fuzzyThreshold: checkpointState.fuzzyThreshold || 0.8,
       currentStep: checkpointState.currentStep || 0,

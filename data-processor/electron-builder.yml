@@ -2,6 +2,10 @@ appId: com.dataprocessor.app
 productName: Data Processor
 copyright: Copyright © 2024
 
+# Electron 下载镜像配置（解决国内网络问题）
+electronDownload:
+  mirror: https://npmmirror.com/mirrors/electron/
+
 directories:
   output: release
   buildResources: build
@@ -11,31 +15,51 @@ files:
   - electron/**/*
   - package.json
 
+# Windows 配置
 win:
   target:
+    # 便携版（单文件可执行）
+    - target: portable
+      arch:
+        - x64
+        - arm64
+    # 安装包版本
     - target: nsis
       arch:
         - x64
         - arm64
   icon: build/icon.ico
 
+# macOS 配置
 mac:
   target:
+    # DMG 安装包
     - target: dmg
+      arch:
+        - x64
+        - arm64
+    # ZIP 便携版（单文件）
+    - target: zip
       arch:
         - x64
         - arm64
   icon: build/icon.icns
   category: public.app-category.productivity
 
+# Linux 配置
 linux:
   target:
+    # AppImage 单文件可执行
     - target: AppImage
       arch:
         - x64
         - arm64
   icon: build/icons
   category: Utility
+
+# Windows 便携版配置
+portable:
+  artifactName: "${productName}-${version}-portable-${arch}.exe"
 
 nsis:
   oneClick: false
@@ -45,6 +69,7 @@ nsis:
   installerHeaderIcon: build/icon.ico
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  artifactName: "${productName}-${version}-setup-${arch}.exe"
 
 dmg:
   contents:
@@ -54,5 +79,6 @@ dmg:
       y: 220
       type: link
       path: /Applications
+  artifactName: "${productName}-${version}-${arch}.dmg"
 
 publish: null

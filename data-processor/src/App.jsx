@@ -9,7 +9,12 @@ import {
   List,
   Tag,
   Alert,
+  notification,
 } from "antd";
+import {
+  PageContainer,
+  ProCard,
+} from "@ant-design/pro-components";
 import {
   CloudUploadOutlined,
   SelectOutlined,
@@ -19,6 +24,7 @@ import {
   DatabaseOutlined,
   HistoryOutlined,
   SaveOutlined,
+  BellOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import useAppStore from "./stores/useAppStore";
@@ -35,6 +41,7 @@ function AppContent({ onLocaleChange }) {
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [checkpointsVisible, setCheckpointsVisible] = useState(false);
   const [checkpoints, setCheckpoints] = useState([]);
+  const [updateInfo, setUpdateInfo] = useState(null);
 
   const {
     currentStep,
@@ -52,6 +59,58 @@ function AppContent({ onLocaleChange }) {
     setFileAData,
     setFileBData,
   } = useAppStore();
+
+  // 启动时自动检查更新（按规范要求）
+  useEffect(() => {
+    const checkForUpdates = async () => {
+      if (!window.electronAPI) return;
+
+      try {
+        const result = await window.electronAPI.system.checkUpdate();
+        if (result.hasUpdate && result.updateInfo) {
+          setUpdateInfo(result);
+          // 显示更新通知（仅下载更新信息，不自动下载安装包）
+          notification.info({
+            message: t("update.available"),
+            description: `${t("update.newVersion")}: ${result.updateInfo.version}`,
+            icon: <BellOutlined style={{ color: "#1890ff" }} />,
+            duration: 10,
+            btn: (
+              <Button type="primary" size="small" onClick={() => {
+                if (result.updateInfo.downloadUrl) {
+                  window.open(result.updateInfo.downloadUrl, "_blank");
+                }
+              }}>
+                {t("update.viewDetails")}
+              </Button>
+            ),
+          });
+        }
+      } catch (error) {
+        console.error("Update check error:", error);
+      }
+    };
+
+    // 延迟检查更新，避免影响启动速度
+    const timer = setTimeout(checkForUpdates, 2000);
+    
+    // 监听主进程发送的更新通知
+    if (window.electronAPI?.onUpdateAvailable) {
+      window.electronAPI.onUpdateAvailable((updateResult) => {
+        if (updateResult.hasUpdate && updateResult.updateInfo) {
+          setUpdateInfo(updateResult);
+          notification.info({
+            message: t("update.available"),
+            description: `${t("update.newVersion")}: ${updateResult.updateInfo.version}`,
+            icon: <BellOutlined style={{ color: "#1890ff" }} />,
+            duration: 10,
+          });
+        }
+      });
+    }
+
+    return () => clearTimeout(timer);
+  }, [t]);
 
   // 启动时检查是否有可恢复的断点
   useEffect(() => {
@@ -237,52 +296,55 @@ function AppContent({ onLocaleChange }) {
 
   return (
     <div className="app-container">
-      <header className="app-header">
-        <div className="header-left">
-          <DatabaseOutlined className="app-logo" />
-          <div className="app-title">
-            <h1>{t("app.title")}</h1>
-            <p>{t("app.subtitle")}</p>
-          </div>
-        </div>
-        <div className="header-right">
-          <Tooltip title={t("checkpoint.save")}>
-            <Button
-              type="text"
-              icon={<SaveOutlined />}
-              onClick={handleSaveCheckpoint}
-              disabled={!fileA && !fileB}
-            />
-          </Tooltip>
-          <Tooltip title={t("checkpoint.history")}>
-            <Button
-              type="text"
-              icon={<HistoryOutlined />}
-              onClick={() => {
-                refreshCheckpoints();
-                setCheckpointsVisible(true);
-              }}
-            />
-          </Tooltip>
-          <Tooltip title={t("common.help")}>
-            <Button
-              type="text"
-              icon={<QuestionCircleOutlined />}
-              onClick={() => setHelpVisible(true)}
-            />
-          </Tooltip>
-          <Tooltip title={t("settings.title")}>
-            <Button
-              type="text"
-              icon={<SettingOutlined />}
-              onClick={() => setSettingsVisible(true)}
-            />
-          </Tooltip>
-          <Button onClick={handleReset}>{t("common.reset")}</Button>
-        </div>
-      </header>
-
-      <main className="app-content">
+      <PageContainer
+        header={{
+          title: (
+            <div className="header-left">
+              <DatabaseOutlined className="app-logo" />
+              <div className="app-title">
+                <h1>{t("app.title")}</h1>
+                <p>{t("app.subtitle")}</p>
+              </div>
+            </div>
+          ),
+          extra: [
+            <Tooltip title={t("checkpoint.save")} key="save">
+              <Button
+                type="text"
+                icon={<SaveOutlined />}
+                onClick={handleSaveCheckpoint}
+                disabled={!fileA && !fileB}
+              />
+            </Tooltip>,
+            <Tooltip title={t("checkpoint.history")} key="history">
+              <Button
+                type="text"
+                icon={<HistoryOutlined />}
+                onClick={() => {
+                  refreshCheckpoints();
+                  setCheckpointsVisible(true);
+                }}
+              />
+            </Tooltip>,
+            <Tooltip title={t("common.help")} key="help">
+              <Button
+                type="text"
+                icon={<QuestionCircleOutlined />}
+                onClick={() => setHelpVisible(true)}
+              />
+            </Tooltip>,
+            <Tooltip title={t("settings.title")} key="settings">
+              <Button
+                type="text"
+                icon={<SettingOutlined />}
+                onClick={() => setSettingsVisible(true)}
+              />
+            </Tooltip>,
+            <Button onClick={handleReset} key="reset">{t("common.reset")}</Button>,
+          ],
+        }}
+        content={t("app.subtitle")}
+      >
         {isWebMode() && (
           <Alert
             message={t("web.banner")}
@@ -292,25 +354,46 @@ function AppContent({ onLocaleChange }) {
             style={{ marginBottom: 16 }}
           />
         )}
-        <div className="steps-container">
-          <Steps current={currentStep} items={steps} />
-        </div>
-        <div className="step-content">{renderStepContent()}</div>
-        {currentStep < 2 && (
-          <div className="step-actions">
-            <Button disabled={currentStep === 0} onClick={handlePrev}>
-              {t("common.prev")}
-            </Button>
-            <Button
-              type="primary"
-              onClick={handleNext}
-              disabled={!canProceedToStep(currentStep + 1)}
-            >
-              {t("common.next")}
-            </Button>
-          </div>
+        
+        {updateInfo && updateInfo.hasUpdate && (
+          <Alert
+            message={`${t("update.available")}: v${updateInfo.updateInfo.version}`}
+            description={updateInfo.updateInfo.releaseNotes}
+            type="info"
+            showIcon
+            closable
+            style={{ marginBottom: 16 }}
+            action={
+              updateInfo.updateInfo.downloadUrl && (
+                <Button size="small" type="primary" onClick={() => window.open(updateInfo.updateInfo.downloadUrl, "_blank")}>
+                  {t("update.download")}
+                </Button>
+              )
+            }
+          />
         )}
-      </main>
+
+        <ProCard>
+          <div className="steps-container">
+            <Steps current={currentStep} items={steps} />
+          </div>
+          <div className="step-content">{renderStepContent()}</div>
+          {currentStep < 2 && (
+            <div className="step-actions">
+              <Button disabled={currentStep === 0} onClick={handlePrev}>
+                {t("common.prev")}
+              </Button>
+              <Button
+                type="primary"
+                onClick={handleNext}
+                disabled={!canProceedToStep(currentStep + 1)}
+              >
+                {t("common.next")}
+              </Button>
+            </div>
+          )}
+        </ProCard>
+      </PageContainer>
 
       <HelpModal visible={helpVisible} onClose={() => setHelpVisible(false)} />
       <Modal

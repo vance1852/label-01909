@@ -15,7 +15,8 @@
     "fileADesc": "Extract data from this file",
     "fileBDesc": "Supplement data to this file",
     "dragText": "Click or drag file to this area to upload",
-    "supportedFormats": "Supported formats: CSV (.csv), Excel (.xlsx, .xls), TSV (.tsv)",
+    "supportedFormats": "Supported formats: CSV (.csv), Excel (.xlsx, .xlsm, .xls), TSV (.tsv)",
+    "supportedFormatsHint": "Supported file formats",
     "maxSize": "File size limit: 100MB",
     "status": {
       "ready": "Ready",
@@ -28,6 +29,8 @@
       "fileTooLarge": "File size exceeds limit",
       "permissionDenied": "Cannot read file: permission denied",
       "fileNotFound": "File not found",
+      "fileCorrupted": "File is corrupted or cannot be read",
+      "formatMismatch": "File extension does not match actual content",
       "parseError": "File parsing failed"
     }
   },
@@ -47,8 +50,26 @@
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
     "selectedCount": "{{count}} columns selected",
+    "selectedColumns": "Selected columns",
+    "dragToReorder": "drag to reorder",
+    "dragHint": "Drag to select and reorder columns",
     "similarColumns": "Similar Column Names",
-    "similarColumnsDesc": "The following column names are similar but not identical. Please confirm if adjustment is needed."
+    "similarColumnsDesc": "The following column names are similar but not identical. Click to apply mapping.",
+    "configureMapping": "Configure Mapping",
+    "columnMappingTitle": "Column Mapping Configuration",
+    "columnMappingDesc": "When column names in File A and File B are not identical but semantically the same, you can configure mapping relationships.",
+    "fileAColumn": "File A Column",
+    "fileBColumn": "File B Column",
+    "fileAColumns": "File A All Columns",
+    "fileBColumns": "File B All Columns",
+    "fileBColumnsDesc": "File B column structure (read-only, for reference and mapping)",
+    "applyMapping": "Apply",
+    "clickToApply": "Click to apply this mapping",
+    "noSimilarColumns": "No similar column names detected",
+    "mappedTo": "Mapped to",
+    "configuredMappings": "Configured mappings",
+    "suggestedMappings": "Suggested mappings",
+    "applied": "Applied"
   },
   "preview": {
     "title": "Result Preview",
@@ -66,7 +87,17 @@
     "pageSize": "Page Size",
     "lowMatchRateWarning": "Match rate is below 80%. Please check if the key columns are correctly selected.",
     "total": "Total {{total}} rows",
-    "itemsPerPage": "/ page"
+    "itemsPerPage": "/ page",
+    "clearSort": "Clear Sort",
+    "multiSortTip": "Hold Shift and click to sort by multiple columns",
+    "matching": "Matching data...",
+    "matchCompleted": "Match completed",
+    "matchError": "Match failed",
+    "matchErrorDesc": "An error occurred during data matching. Please check the data format and try again.",
+    "matchCancelled": "Match cancelled",
+    "cancelMatch": "Cancel Match",
+    "retryMatch": "Retry Match",
+    "progressUpdateHint": "Progress updates every 2 seconds"
   },
   "export": {
     "title": "Export Results",
@@ -80,7 +111,9 @@
     "exporting": "Exporting...",
     "success": "Export Successful",
     "openFolder": "Open Folder",
-    "fileSaved": "File saved to:"
+    "fileSaved": "File saved to:",
+    "xlsWarning": "Legacy Excel Format Macro Limitations",
+    "xlsWarningDesc": "The xls format (Excel 97-2003) has limited macro preservation due to SheetJS library constraints. Complex macros may not be fully preserved. For complete macro retention, use .xlsm format instead."
   },
   "common": {
     "next": "Next",
@@ -138,6 +171,17 @@
     "openFolderTip": "Opening folders is not supported in web mode. Please find the exported file in your browser's download directory. Use the Electron desktop version for this feature.",
     "exportTip": "In web mode, files are exported via browser download. Save path selection is not available.",
     "backupTip": "Auto backup is not supported in web mode. Use the Electron desktop version for full backup and transaction management.",
-    "banner": "You are using the Web version with limited features. For full functionality (backup, transaction management, checkpoint recovery, etc.), please use the Electron desktop version."
+    "banner": "You are using the Web version with limited features. For full functionality (backup, transaction management, checkpoint recovery, etc.), please use the Electron desktop version.",
+    "desktopRecommend": "Desktop Version Recommended",
+    "desktopRecommendDesc": "The Web version is for demo or development only. For full features (auto backup, transaction management, checkpoint recovery, Excel format preservation, etc.), please download and use the Electron desktop version."
+  },
+  "update": {
+    "available": "Update Available",
+    "newVersion": "New Version",
+    "viewDetails": "View Details",
+    "download": "Download Update",
+    "checking": "Checking for updates...",
+    "noUpdate": "You are using the latest version",
+    "checkFailed": "Failed to check for updates"
   }
 }

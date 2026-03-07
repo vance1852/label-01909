@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 数据处理
   data: {
     match: (params) => ipcRenderer.invoke("data:match", params),
+    cancelMatch: () => ipcRenderer.invoke("data:cancelMatch"),
     preview: (params) => ipcRenderer.invoke("data:preview", params),
     getColumns: (filePath) => ipcRenderer.invoke("data:getColumns", filePath),
     findSimilarColumns: (cols1, cols2) =>
@@ -65,5 +66,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
     const handler = (event, data) => callback(data.percent);
     ipcRenderer.on("data:matchProgress", handler);
     return () => ipcRenderer.removeListener("data:matchProgress", handler);
+  },
+
+  // 更新通知监听（按规范要求：启动时检查更新）
+  onUpdateAvailable: (callback) => {
+    const handler = (event, data) => callback(data);
+    ipcRenderer.on("update:available", handler);
+    return () => ipcRenderer.removeListener("update:available", handler);
   },
 });

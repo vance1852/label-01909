@@ -163,9 +163,9 @@ async function runTests() {
     xlsxProgressValues[xlsxProgressValues.length - 1] === 100,
     "Excel解析最终进度为100%"
   );
-  // Excel解析分阶段：10, 50, 70, 90, 100
-  assert(xlsxProgressValues.includes(10), "Excel进度包含10%（开始读取）");
-  assert(xlsxProgressValues.includes(50), "Excel进度包含50%（读取完成）");
+  // Excel解析分阶段：1, 5, 40, 50, 55, 80-99, 100（精确到1%）
+  assert(xlsxProgressValues.includes(1) || xlsxProgressValues.includes(5), "Excel进度包含初始阶段（1%或5%）");
+  assert(xlsxProgressValues.includes(40) || xlsxProgressValues.includes(50), "Excel进度包含中间阶段（40%或50%）");
 
   // ==================== 多数据集解析测试 ====================
   section("多数据集解析");

@@ -49,6 +49,8 @@ function similarity(str1, str2) {
 
 /**
  * 执行数据匹配
+ * 按规范要求：进度反馈每2秒更新一次
+ * 支持列名映射：当A/B列名不同时，通过 columnMappings 指定映射关系
  */
 function matchData(params) {
   const {
@@ -57,6 +59,7 @@ function matchData(params) {
     sourceKeyColumn,
     targetKeyColumn,
     columnsToMatch,
+    columnMappings = {}, // { sourceColumn: targetColumn }
     matchMode = "exact",
     fuzzyThreshold = 0.8,
   } = params;
@@ -81,6 +84,10 @@ function matchData(params) {
 
   const totalRows = targetData.length;
   let lastReportedPercent = 0;
+  
+  // 按规范要求：每2秒更新一次进度信息
+  const PROGRESS_INTERVAL_MS = 2000;
+  let lastProgressTime = Date.now();
 
   // 遍历目标数据进行匹配
   for (let i = 0; i < targetData.length; i++) {
@@ -118,18 +125,24 @@ function matchData(params) {
     const supplementedColumns = [];
     const nullColumns = [];
 
-    for (const col of columnsToMatch) {
+    for (const sourceCol of columnsToMatch) {
+      // 获取目标列名（如果有映射则使用映射的列名，否则使用同名）
+      const targetCol = columnMappings[sourceCol] || sourceCol;
+      
       if (
         matchedSourceRow &&
-        matchedSourceRow[col] !== undefined &&
-        matchedSourceRow[col] !== null
+        matchedSourceRow[sourceCol] !== undefined &&
+        matchedSourceRow[sourceCol] !== null
       ) {
-        targetRow[col] = matchedSourceRow[col];
-        supplementedColumns.push(col);
+        // 将源数据写入目标列（支持列名映射）
+        targetRow[targetCol] = matchedSourceRow[sourceCol];
+        supplementedColumns.push(targetCol);
         stats.supplementedCells++;
       } else {
-        targetRow[col] = null;
-        nullColumns.push(col);
+        // 按规范要求：未匹配数据统一用空值补充
+        // 无论目标列原本是否有值，都强制置空
+        targetRow[targetCol] = null;
+        nullColumns.push(targetCol);
         stats.nullCells++;
       }
     }
@@ -150,11 +163,16 @@ function matchData(params) {
 
     result.push(targetRow);
 
-    // 报告进度
+    // 按规范要求：每2秒更新一次进度信息
+    const currentTime = Date.now();
     const percent = Math.floor(((i + 1) / totalRows) * 100);
-    if (percent > lastReportedPercent) {
-      lastReportedPercent = percent;
-      parentPort.postMessage({ type: "progress", percent });
+    
+    if (currentTime - lastProgressTime >= PROGRESS_INTERVAL_MS || percent === 100) {
+      if (percent > lastReportedPercent || percent === 100) {
+        lastReportedPercent = percent;
+        lastProgressTime = currentTime;
+        parentPort.postMessage({ type: "progress", percent });
+      }
     }
   }
 
