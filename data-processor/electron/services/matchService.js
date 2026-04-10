@@ -149,6 +149,11 @@ class MatchService {
   /**
    * 同步执行数据匹配（用于小数据量或测试）
    * 支持列名映射：当A/B列名不同时，通过 columnMappings 指定映射关系
+   *
+   * 新增: duplicateKeyStrategy 重复主键策略
+   * - "keepLast": 保留最后一条（默认，向后兼容）
+   * - "keepFirst": 保留第一条
+   * 同时会检测重复主键并产生警告
    */
   static matchData(params) {
     const {
@@ -160,6 +165,7 @@ class MatchService {
       columnMappings = {}, // { sourceColumn: targetColumn }
       matchMode = "exact",
       fuzzyThreshold = 0.8,
+      duplicateKeyStrategy = "keepLast", // "keepLast" | "keepFirst"
     } = params;
 
     const result = [];
@@ -171,13 +177,37 @@ class MatchService {
       nullCells: 0,
     };
 
-    // 创建源数据索引
+    // 创建源数据索引 - 支持重复主键策略
     const sourceIndex = new Map();
+    const duplicateKeys = new Set(); // 记录有重复的主键
     for (const row of sourceData) {
       const key = String(row[sourceKeyColumn] || "").trim();
       if (key) {
-        sourceIndex.set(key.toLowerCase(), row);
+        const lowerKey = key.toLowerCase();
+        if (sourceIndex.has(lowerKey)) {
+          duplicateKeys.add(key); // 记录重复主键
+          // 根据策略决定是否覆盖
+          if (duplicateKeyStrategy === "keepLast") {
+            sourceIndex.set(lowerKey, row); // 保留最后一条：继续覆盖
+          }
+          // duplicateKeyStrategy === "keepFirst" 时不覆盖，保留第一条
+        } else {
+          sourceIndex.set(lowerKey, row);
+        }
       }
+    }
+
+    // 构建重复主键警告信息
+    const warnings = [];
+    if (duplicateKeys.size > 0) {
+      const sampleKeys = Array.from(duplicateKeys).slice(0, 5);
+      warnings.push({
+        type: "DUPLICATE_SOURCE_KEYS",
+        message: `Found ${duplicateKeys.size} duplicate primary key(s) in source data. Using "${duplicateKeyStrategy}" strategy: ${duplicateKeyStrategy === "keepFirst" ? "first" : "last"} record will be used. Consider deduplicating source data first.`,
+        duplicateCount: duplicateKeys.size,
+        sampleKeys: sampleKeys,
+        strategy: duplicateKeyStrategy,
+      });
     }
 
     // 遍历目标数据进行匹配
@@ -200,9 +230,15 @@ class MatchService {
 
           for (const [sourceKey, sourceRow] of sourceIndex) {
             const sim = this.similarity(targetKey, sourceKey);
-            if (sim >= fuzzyThreshold && sim > bestSimilarity) {
-              bestSimilarity = sim;
-              bestMatch = sourceRow;
+            if (sim >= fuzzyThreshold) {
+              const shouldUpdate =
+                duplicateKeyStrategy === "keepLast"
+                  ? sim >= bestSimilarity // keepLast: 相同相似度时覆盖（用最后一条）
+                  : sim > bestSimilarity; // keepFirst: 相同相似度时不覆盖（保留第一条）
+              if (shouldUpdate) {
+                bestSimilarity = sim;
+                bestMatch = sourceRow;
+              }
             }
           }
 
@@ -219,7 +255,7 @@ class MatchService {
       for (const sourceCol of columnsToMatch) {
         // 获取目标列名（如果有映射则使用映射的列名，否则使用同名）
         const targetCol = columnMappings[sourceCol] || sourceCol;
-        
+
         if (
           matchedSourceRow &&
           matchedSourceRow[sourceCol] !== undefined &&
@@ -261,18 +297,18 @@ class MatchService {
         ? Math.round((stats.matchedRows / stats.totalRows) * 100)
         : 0;
 
+    // 添加 LOW_MATCH_RATE 警告 - 与已存在的 warnings 合并（不能覆盖）
+    if (stats.matchRate < 80) {
+      warnings.push({
+        type: "LOW_MATCH_RATE",
+        message: `Match rate is ${stats.matchRate}%, which is below 80%. Please check if the key columns are correctly selected.`,
+      });
+    }
+
     return {
       data: result,
       stats,
-      warnings:
-        stats.matchRate < 80
-          ? [
-              {
-                type: "LOW_MATCH_RATE",
-                message: `Match rate is ${stats.matchRate}%, which is below 80%. Please check if the key columns are correctly selected.`,
-              },
-            ]
-          : [],
+      warnings,
     };
   }
 

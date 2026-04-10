@@ -60,6 +60,7 @@ export function matchData(params) {
     columnsToMatch,
     matchMode = "exact",
     fuzzyThreshold = 0.8,
+    duplicateKeyStrategy = "keepLast", // "keepLast" | "keepFirst"
   } = params;
 
   const result = [];
@@ -71,13 +72,37 @@ export function matchData(params) {
     nullCells: 0,
   };
 
-  // Build source index
+  // Build source index - support duplicate key strategy
   const sourceIndex = new Map();
+  const duplicateKeys = new Set(); // Track duplicate keys
   for (const row of sourceData) {
     const key = String(row[sourceKeyColumn] || "").trim();
     if (key) {
-      sourceIndex.set(key.toLowerCase(), row);
+      const lowerKey = key.toLowerCase();
+      if (sourceIndex.has(lowerKey)) {
+        duplicateKeys.add(key); // Record duplicate key
+        // Decide whether to overwrite based on strategy
+        if (duplicateKeyStrategy === "keepLast") {
+          sourceIndex.set(lowerKey, row); // Keep last: continue overwriting
+        }
+        // For "keepFirst": don't overwrite, keep first record
+      } else {
+        sourceIndex.set(lowerKey, row);
+      }
     }
+  }
+
+  // Build warnings array
+  const warnings = [];
+  if (duplicateKeys.size > 0) {
+    const sampleKeys = Array.from(duplicateKeys).slice(0, 5);
+    warnings.push({
+      type: "DUPLICATE_SOURCE_KEYS",
+      message: `Found ${duplicateKeys.size} duplicate primary key(s) in source data. Using "${duplicateKeyStrategy}" strategy: ${duplicateKeyStrategy === "keepFirst" ? "first" : "last"} record will be used. Consider deduplicating source data first.`,
+      duplicateCount: duplicateKeys.size,
+      sampleKeys: sampleKeys,
+      strategy: duplicateKeyStrategy,
+    });
   }
 
   for (let i = 0; i < targetData.length; i++) {
@@ -96,9 +121,14 @@ export function matchData(params) {
         let bestSim = 0;
         for (const [sourceKey, sourceRow] of sourceIndex) {
           const sim = similarity(targetKey, sourceKey);
-          if (sim >= fuzzyThreshold && sim > bestSim) {
-            bestSim = sim;
-            bestMatch = sourceRow;
+          if (sim >= fuzzyThreshold) {
+            const shouldUpdate = duplicateKeyStrategy === "keepLast"
+              ? sim >= bestSim  // keepLast: overwrite on same similarity (use last)
+              : sim > bestSim;  // keepFirst: don't overwrite on same similarity (keep first)
+            if (shouldUpdate) {
+              bestSim = sim;
+              bestMatch = sourceRow;
+            }
           }
         }
         if (bestMatch) {
@@ -146,12 +176,17 @@ export function matchData(params) {
       ? Math.round((stats.matchedRows / stats.totalRows) * 100)
       : 0;
 
+  // Add LOW_MATCH_RATE warning - merge with existing warnings
+  if (stats.matchRate < 80) {
+    warnings.push({
+      type: "LOW_MATCH_RATE",
+      message: `Match rate is ${stats.matchRate}%, which is below 80%. Please check if the key columns are correctly selected.`,
+    });
+  }
+
   return {
     data: result,
     stats,
-    warnings:
-      stats.matchRate < 80
-        ? [{ type: "LOW_MATCH_RATE", message: `Match rate is ${stats.matchRate}%` }]
-        : [],
+    warnings,
   };
 }

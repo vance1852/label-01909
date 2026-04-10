@@ -407,10 +407,79 @@ const dupKeyResult = MatchService.matchData({
 
 assert(
   dupKeyResult.data[0].val === "second",
-  "重复主键取最后一条记录的值"
+  "默认策略：重复主键取最后一条记录的值"
+);
+assert(
+  dupKeyResult.warnings.length === 1,
+  "重复主键产生警告信息"
+);
+assert(
+  dupKeyResult.warnings[0].type === "DUPLICATE_SOURCE_KEYS",
+  "警告类型为DUPLICATE_SOURCE_KEYS"
+);
+assert(
+  dupKeyResult.warnings[0].strategy === "keepLast",
+  "警告中包含策略信息：keepLast"
+);
+assert(
+  dupKeyResult.warnings[0].duplicateCount === 1,
+  "正确统计重复主键数量"
 );
 
-// ==================== 预览数据测试 ====================
+// 重复主键策略：keepFirst（保留第一条）
+const dupKeyFirstResult = MatchService.matchData({
+  sourceData: [
+    { id: "A", val: "first" },
+    { id: "A", val: "second" },
+    { id: "A", val: "third" },
+  ],
+  targetData: [{ id: "A" }],
+  sourceKeyColumn: "id",
+  targetKeyColumn: "id",
+  columnsToMatch: ["val"],
+  matchMode: "exact",
+  duplicateKeyStrategy: "keepFirst",
+});
+
+assert(
+  dupKeyFirstResult.data[0].val === "first",
+  "keepFirst策略：重复主键取第一条记录的值"
+);
+assert(
+  dupKeyFirstResult.warnings[0].strategy === "keepFirst",
+  "警告中包含策略信息：keepFirst"
+);
+
+// 测试警告合并：重复主键警告 + 低匹配率警告应该同时出现
+const bothWarningsResult = MatchService.matchData({
+  sourceData: [
+    { id: "X", val: "first_X" },  // 不匹配的主键
+    { id: "X", val: "second_X" }, // 不匹配的重复主键
+  ],
+  targetData: [
+    { id: "A" }, { id: "B" }, { id: "C" }, { id: "D" }, { id: "E" },
+  ],
+  sourceKeyColumn: "id",
+  targetKeyColumn: "id",
+  columnsToMatch: ["val"],
+  matchMode: "exact",
+});
+
+assert(
+  bothWarningsResult.warnings.length === 2,
+  "重复主键警告 + 低匹配率警告：两个警告都应该出现"
+);
+const warningTypes = bothWarningsResult.warnings.map(w => w.type).sort();
+assert(
+  warningTypes[0] === "DUPLICATE_SOURCE_KEYS" && warningTypes[1] === "LOW_MATCH_RATE",
+  "两个警告类型正确：DUPLICATE_SOURCE_KEYS 和 LOW_MATCH_RATE"
+);
+assert(
+  bothWarningsResult.warnings.find(w => w.type === "DUPLICATE_SOURCE_KEYS").duplicateCount === 1,
+  "包含重复主键数量统计"
+);
+
+// ==================== 预览数据分页测试 ====================
 section("预览数据分页");
 
 const previewData = Array.from({ length: 120 }, (_, i) => ({
