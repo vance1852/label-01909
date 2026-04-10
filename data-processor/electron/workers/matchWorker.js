@@ -62,6 +62,7 @@ function matchData(params) {
     columnMappings = {}, // { sourceColumn: targetColumn }
     matchMode = "exact",
     fuzzyThreshold = 0.8,
+    duplicateKeyStrategy = "last", // "first" | "last" - 重复主键时取第一条还是最后一条
   } = params;
 
   const result = [];
@@ -73,18 +74,35 @@ function matchData(params) {
     nullCells: 0,
   };
 
-  // 创建源数据索引
+  // 创建源数据索引（使用数组保持顺序，处理重复主键）
   const sourceIndex = new Map();
-  for (const row of sourceData) {
+  for (let i = 0; i < sourceData.length; i++) {
+    const row = sourceData[i];
     const key = String(row[sourceKeyColumn] || "").trim();
     if (key) {
-      sourceIndex.set(key.toLowerCase(), row);
+      // 使用数组存储相同主键的所有记录，保留原始顺序信息
+      const keyLower = key.toLowerCase();
+      if (!sourceIndex.has(keyLower)) {
+        sourceIndex.set(keyLower, []);
+      }
+      sourceIndex.get(keyLower).push({ row, index: i });
     }
+  }
+  // 对每个主键，根据策略取第一条或最后一条记录
+  const finalSourceIndex = new Map();
+  for (const [key, entries] of sourceIndex) {
+    // 按索引排序
+    entries.sort((a, b) => a.index - b.index);
+    // 根据策略选择：first 取第一条，last 取最后一条（默认）
+    const selectedEntry = duplicateKeyStrategy === "first"
+      ? entries[0]
+      : entries[entries.length - 1];
+    finalSourceIndex.set(key, selectedEntry.row);
   }
 
   const totalRows = targetData.length;
   let lastReportedPercent = 0;
-  
+
   // 按规范要求：每2秒更新一次进度信息
   const PROGRESS_INTERVAL_MS = 2000;
   let lastProgressTime = Date.now();
@@ -99,7 +117,7 @@ function matchData(params) {
 
     if (targetKey) {
       if (matchMode === "exact") {
-        matchedSourceRow = sourceIndex.get(targetKey.toLowerCase());
+        matchedSourceRow = finalSourceIndex.get(targetKey.toLowerCase());
         if (matchedSourceRow) {
           matchType = "exact";
         }
@@ -107,7 +125,7 @@ function matchData(params) {
         let bestMatch = null;
         let bestSimilarity = 0;
 
-        for (const [sourceKey, sourceRow] of sourceIndex) {
+        for (const [sourceKey, sourceRow] of finalSourceIndex) {
           const sim = similarity(targetKey, sourceKey);
           if (sim >= fuzzyThreshold && sim > bestSimilarity) {
             bestSimilarity = sim;
@@ -128,7 +146,7 @@ function matchData(params) {
     for (const sourceCol of columnsToMatch) {
       // 获取目标列名（如果有映射则使用映射的列名，否则使用同名）
       const targetCol = columnMappings[sourceCol] || sourceCol;
-      
+
       if (
         matchedSourceRow &&
         matchedSourceRow[sourceCol] !== undefined &&
@@ -166,8 +184,11 @@ function matchData(params) {
     // 按规范要求：每2秒更新一次进度信息
     const currentTime = Date.now();
     const percent = Math.floor(((i + 1) / totalRows) * 100);
-    
-    if (currentTime - lastProgressTime >= PROGRESS_INTERVAL_MS || percent === 100) {
+
+    if (
+      currentTime - lastProgressTime >= PROGRESS_INTERVAL_MS ||
+      percent === 100
+    ) {
       if (percent > lastReportedPercent || percent === 100) {
         lastReportedPercent = percent;
         lastProgressTime = currentTime;

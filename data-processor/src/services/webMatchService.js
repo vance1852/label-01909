@@ -20,7 +20,7 @@ export function levenshteinDistance(str1, str2) {
         dp[i][j] = Math.min(
           dp[i - 1][j] + 1,
           dp[i][j - 1] + 1,
-          dp[i - 1][j - 1] + 1
+          dp[i - 1][j - 1] + 1,
         );
       }
     }
@@ -60,6 +60,7 @@ export function matchData(params) {
     columnsToMatch,
     matchMode = "exact",
     fuzzyThreshold = 0.8,
+    duplicateKeyStrategy = "last", // "first" | "last" - 重复主键时取第一条还是最后一条
   } = params;
 
   const result = [];
@@ -71,13 +72,30 @@ export function matchData(params) {
     nullCells: 0,
   };
 
-  // Build source index
+  // Build source index (use array to maintain order, handle duplicate keys)
   const sourceIndex = new Map();
-  for (const row of sourceData) {
+  for (let i = 0; i < sourceData.length; i++) {
+    const row = sourceData[i];
     const key = String(row[sourceKeyColumn] || "").trim();
     if (key) {
-      sourceIndex.set(key.toLowerCase(), row);
+      // Store all records with the same key in an array, preserving original order
+      const keyLower = key.toLowerCase();
+      if (!sourceIndex.has(keyLower)) {
+        sourceIndex.set(keyLower, []);
+      }
+      sourceIndex.get(keyLower).push({ row, index: i });
     }
+  }
+  // For each key, select first or last record based on strategy
+  const finalSourceIndex = new Map();
+  for (const [key, entries] of sourceIndex) {
+    // Sort by index
+    entries.sort((a, b) => a.index - b.index);
+    // Select based on strategy: first takes first entry, last takes last entry (default)
+    const selectedEntry = duplicateKeyStrategy === "first"
+      ? entries[0]
+      : entries[entries.length - 1];
+    finalSourceIndex.set(key, selectedEntry.row);
   }
 
   for (let i = 0; i < targetData.length; i++) {
@@ -89,12 +107,12 @@ export function matchData(params) {
 
     if (targetKey) {
       if (matchMode === "exact") {
-        matchedSourceRow = sourceIndex.get(targetKey.toLowerCase());
+        matchedSourceRow = finalSourceIndex.get(targetKey.toLowerCase());
         if (matchedSourceRow) matchType = "exact";
       } else {
         let bestMatch = null;
         let bestSim = 0;
-        for (const [sourceKey, sourceRow] of sourceIndex) {
+        for (const [sourceKey, sourceRow] of finalSourceIndex) {
           const sim = similarity(targetKey, sourceKey);
           if (sim >= fuzzyThreshold && sim > bestSim) {
             bestSim = sim;
@@ -151,7 +169,12 @@ export function matchData(params) {
     stats,
     warnings:
       stats.matchRate < 80
-        ? [{ type: "LOW_MATCH_RATE", message: `Match rate is ${stats.matchRate}%` }]
+        ? [
+            {
+              type: "LOW_MATCH_RATE",
+              message: `Match rate is ${stats.matchRate}%`,
+            },
+          ]
         : [],
   };
 }
