@@ -73,12 +73,17 @@ function matchData(params) {
     nullCells: 0,
   };
 
-  // 创建源数据索引
+  // 创建源数据索引 - 重复主键时使用第一条记录确保确定性
   const sourceIndex = new Map();
+  const duplicateKeys = new Set();
   for (const row of sourceData) {
-    const key = String(row[sourceKeyColumn] || "").trim();
+    const key = String(row[sourceKeyColumn] || "").trim().toLowerCase();
     if (key) {
-      sourceIndex.set(key.toLowerCase(), row);
+      if (sourceIndex.has(key)) {
+        duplicateKeys.add(key);
+      } else {
+        sourceIndex.set(key, row);
+      }
     }
   }
 
@@ -181,18 +186,25 @@ function matchData(params) {
       ? Math.round((stats.matchedRows / stats.totalRows) * 100)
       : 0;
 
+  const warnings = [];
+  if (duplicateKeys.size > 0) {
+    warnings.push({
+      type: "DUPLICATE_KEYS",
+      message: `Found ${duplicateKeys.size} duplicate key(s) in source data. Only the first occurrence of each key will be used.`,
+      duplicateCount: duplicateKeys.size,
+    });
+  }
+  if (stats.matchRate < 80) {
+    warnings.push({
+      type: "LOW_MATCH_RATE",
+      message: `Match rate is ${stats.matchRate}%, which is below 80%. Please check if the key columns are correctly selected.`,
+    });
+  }
+
   return {
     data: result,
     stats,
-    warnings:
-      stats.matchRate < 80
-        ? [
-            {
-              type: "LOW_MATCH_RATE",
-              message: `Match rate is ${stats.matchRate}%, which is below 80%. Please check if the key columns are correctly selected.`,
-            },
-          ]
-        : [],
+    warnings,
   };
 }
 

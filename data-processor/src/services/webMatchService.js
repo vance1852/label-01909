@@ -71,12 +71,17 @@ export function matchData(params) {
     nullCells: 0,
   };
 
-  // Build source index
+  // Build source index - duplicate keys use first occurrence for determinism
   const sourceIndex = new Map();
+  const duplicateKeys = new Set();
   for (const row of sourceData) {
-    const key = String(row[sourceKeyColumn] || "").trim();
+    const key = String(row[sourceKeyColumn] || "").trim().toLowerCase();
     if (key) {
-      sourceIndex.set(key.toLowerCase(), row);
+      if (sourceIndex.has(key)) {
+        duplicateKeys.add(key);
+      } else {
+        sourceIndex.set(key, row);
+      }
     }
   }
 
@@ -146,12 +151,24 @@ export function matchData(params) {
       ? Math.round((stats.matchedRows / stats.totalRows) * 100)
       : 0;
 
+  const warnings = [];
+  if (duplicateKeys.size > 0) {
+    warnings.push({
+      type: "DUPLICATE_KEYS",
+      message: `Found ${duplicateKeys.size} duplicate key(s) in source data. Only the first occurrence of each key will be used.`,
+      duplicateCount: duplicateKeys.size,
+    });
+  }
+  if (stats.matchRate < 80) {
+    warnings.push({
+      type: "LOW_MATCH_RATE",
+      message: `Match rate is ${stats.matchRate}%. Please check if the key columns are correctly selected.`,
+    });
+  }
+
   return {
     data: result,
     stats,
-    warnings:
-      stats.matchRate < 80
-        ? [{ type: "LOW_MATCH_RATE", message: `Match rate is ${stats.matchRate}%` }]
-        : [],
+    warnings,
   };
 }

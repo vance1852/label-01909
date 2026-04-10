@@ -406,8 +406,16 @@ const dupKeyResult = MatchService.matchData({
 });
 
 assert(
-  dupKeyResult.data[0].val === "second",
-  "重复主键取最后一条记录的值"
+  dupKeyResult.data[0].val === "first",
+  "重复主键取第一条记录的值（确定性策略）"
+);
+assert(
+  dupKeyResult.warnings.length === 1,
+  "重复主键生成警告"
+);
+assert(
+  dupKeyResult.warnings[0].type === "DUPLICATE_KEYS",
+  "警告类型为DUPLICATE_KEYS"
 );
 
 // ==================== 预览数据测试 ====================
